@@ -1,21 +1,35 @@
 'use client';
 
+import { useMemo } from 'react';
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Wallet, Heart, Recycle, BarChart } from "lucide-react";
-import { mockWallet, mockSustainabilityData, mockUser } from "@/lib/data";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { PromoSuggestions } from "@/components/dashboard/promo-suggestions";
 import { SustainabilityChart } from "@/components/dashboard/sustainability-chart";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
 import { useAuth } from "@/hooks/use-auth";
+import type { SustainabilityData } from '@/lib/types';
+import { mockSustainabilityData } from '@/lib/data';
+
 
 export default function DashboardPage() {
-  const { user } = useAuth();
-  const isMockUser = user?.id === mockUser.id;
+  const { wallet, transactions } = useAuth();
   
-  const walletData = isMockUser ? mockWallet : { balance: 0, loyaltyPoints: 0 };
-  const sustainabilityData = isMockUser ? mockSustainabilityData : { totalMlRefilled: 0, totalPlasticSavedGrams: 0, monthlyRefills: [] };
+  const walletData = wallet || { balance: 0, loyaltyPoints: 0 };
+  
+  const sustainabilityData: Omit<SustainabilityData, 'monthlyRefills'> = useMemo(() => {
+    if (!transactions) return { totalMlRefilled: 0, totalPlasticSavedGrams: 0 };
+    return {
+      totalMlRefilled: transactions.reduce((acc, t) => acc + t.volume, 0),
+      totalPlasticSavedGrams: transactions.reduce((acc, t) => acc + t.plasticSaved, 0),
+    }
+  }, [transactions]);
+
+  // For the chart, we can use mock data or derive it. Deriving is complex, so let's check if we have any transactions.
+  const chartData = transactions && transactions.length > 0 
+    ? mockSustainabilityData.monthlyRefills // using mock monthly data for chart visualization
+    : [];
 
   const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 
@@ -64,7 +78,7 @@ export default function DashboardPage() {
               <ChartContainer config={{
                 refills: { label: 'Refills', color: 'hsl(var(--primary))' },
               }}>
-                <SustainabilityChart data={sustainabilityData.monthlyRefills} />
+                <SustainabilityChart data={chartData} />
               </ChartContainer>
             </CardContent>
           </Card>

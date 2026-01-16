@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 
 export function UserNav() {
   const router = useRouter();
-  const { user, setUser, isLoading } = useAuth();
+  const { user, logout, isLoading } = useAuth();
 
   const getInitials = (name: string) => {
     const names = name.split(' ');
@@ -29,7 +29,7 @@ export function UserNav() {
   };
 
   const handleLogout = () => {
-    setUser(null);
+    logout();
     router.push('/');
   }
 

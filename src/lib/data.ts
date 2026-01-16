@@ -1,4 +1,4 @@
-import type { User, Wallet, Transaction, Product, InventoryItem, SustainabilityData } from '@/lib/types';
+import type { User, Wallet, Transaction, Product, SustainabilityData } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Droplets, GlassWater, Citrus, WashingMachine, SprayCan } from 'lucide-react';
 
@@ -14,25 +14,65 @@ export const mockUser: User = {
 };
 
 export const mockWallet: Wallet = {
-  userId: 'user-001',
   balance: 1250.75,
   loyaltyPoints: 320,
 };
 
 export const mockProducts: Product[] = [
-  { id: 'prod-01', name: 'Ocean Breeze', category: 'Shampoo', pricePerMl: 0.5 },
-  { id: 'prod-02', name: 'Silk & Shine', category: 'Conditioner', pricePerMl: 0.55 },
-  { id: 'prod-03', name: 'Citrus Burst', category: 'Body Wash', pricePerMl: 0.45 },
-  { id: 'prod-04', name: 'Aloe Vera', category: 'Lotion', pricePerMl: 0.6 },
-  { id: 'prod-05', name: 'Lemon Power', category: 'Dishwashing Liquid', pricePerMl: 0.3 },
+  { 
+    id: 'prod-01', 
+    name: 'Shampoo', 
+    category: 'Shampoo', 
+    brands: [
+      { id: 'brand-sunsilk', name: 'Sunsilk', pricePerMl: 0.5 },
+      { id: 'brand-palmolive', name: 'Palmolive', pricePerMl: 0.55 },
+      { id: 'brand-headnshoulders', name: 'Head & Shoulders', pricePerMl: 0.6 },
+    ]
+  },
+  { 
+    id: 'prod-02', 
+    name: 'Conditioner', 
+    category: 'Conditioner',
+    brands: [
+      { id: 'brand-creamsilk', name: 'Cream Silk', pricePerMl: 0.6 },
+      { id: 'brand-dove-cond', name: 'Dove', pricePerMl: 0.65 },
+    ]
+  },
+  { 
+    id: 'prod-03', 
+    name: 'Body Wash', 
+    category: 'Body Wash',
+    brands: [
+      { id: 'brand-safeguard', name: 'Safeguard', pricePerMl: 0.45 },
+      { id: 'brand-lifebuoy', name: 'Lifebuoy', pricePerMl: 0.40 },
+    ]
+  },
+  { 
+    id: 'prod-04', 
+    name: 'Lotion', 
+    category: 'Lotion',
+    brands: [
+      { id: 'brand-jergens', name: 'Jergens', pricePerMl: 0.7 },
+      { id: 'brand-nivea', name: 'Nivea', pricePerMl: 0.75 },
+    ]
+  },
+  { 
+    id: 'prod-05', 
+    name: 'Dishwashing Liquid', 
+    category: 'Dishwashing Liquid',
+    brands: [
+      { id: 'brand-joy', name: 'Joy', pricePerMl: 0.3 },
+      { id: 'brand-axion', name: 'Axion', pricePerMl: 0.25 },
+    ]
+  },
 ];
 
 export const mockTransactions: Transaction[] = [
-  { id: 'txn-001', userId: 'user-001', date: '2024-07-22', product: 'Ocean Breeze', brand: 'AquaFresh', volume: 500, price: 250, plasticSaved: 50, icon: Droplets },
-  { id: 'txn-002', userId: 'user-001', date: '2024-07-20', product: 'Citrus Burst', brand: 'Zest', volume: 300, price: 135, plasticSaved: 30, icon: GlassWater },
-  { id: 'txn-003', userId: 'user-001', date: '2024-07-15', product: 'Lemon Power', brand: 'Sparkle', volume: 1000, price: 300, plasticSaved: 100, icon: Citrus },
-  { id: 'txn-004', userId: 'user-001', date: '2024-07-05', product: 'Silk & Shine', brand: 'Silky', volume: 400, price: 220, plasticSaved: 40, icon: WashingMachine },
-  { id: 'txn-005', userId: 'user-001', date: '2024-06-28', product: 'Aloe Vera', brand: 'Soothe', volume: 200, price: 120, plasticSaved: 20, icon: SprayCan },
+  { id: 'txn-001', userId: 'user-001', date: new Date().toLocaleDateString(), product: 'Shampoo', brand: 'Sunsilk', volume: 500, price: 250, plasticSaved: 50, icon: Droplets },
+  { id: 'txn-002', userId: 'user-001', date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Body Wash', brand: 'Safeguard', volume: 300, price: 135, plasticSaved: 30, icon: GlassWater },
+  { id: 'txn-003', userId: 'user-001', date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Dishwashing Liquid', brand: 'Joy', volume: 1000, price: 300, plasticSaved: 100, icon: Citrus },
+  { id: 'txn-004', userId: 'user-001', date: new Date(Date.now() - 17 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Conditioner', brand: 'Cream Silk', volume: 400, price: 220, plasticSaved: 40, icon: WashingMachine },
+  { id: 'txn-005', userId: 'user-001', date: new Date(Date.now() - 24 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Lotion', brand: 'Jergens', volume: 200, price: 120, plasticSaved: 20, icon: SprayCan },
 ];
 
 export const mockSustainabilityData: SustainabilityData = {

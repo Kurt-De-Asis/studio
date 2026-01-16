@@ -1,4 +1,4 @@
-'use client'; // Needs to be a client component
+'use client';
 
 import {
   SidebarProvider,
@@ -60,31 +60,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'}>
+              <SidebarMenuButton href="/dashboard" isActive={pathname.startsWith('/dashboard')}>
                 <LayoutDashboard />
                 Dashboard
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/refill" isActive={pathname === '/refill'}>
+              <SidebarMenuButton href="/refill" isActive={pathname.startsWith('/refill')}>
                 <Droplets />
                 Start Refill
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/history" isActive={pathname === '/history'}>
+              <SidebarMenuButton href="/history" isActive={pathname.startsWith('/history')}>
                 <History />
                 History
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/wallet" isActive={pathname === '/wallet'}>
+              <SidebarMenuButton href="/wallet" isActive={pathname.startsWith('/wallet')}>
                 <Wallet />
                 Wallet
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/sustainability" isActive={pathname === '/sustainability'}>
+              <SidebarMenuButton href="/sustainability" isActive={pathname.startsWith('/sustainability')}>
                 <Leaf />
                 Sustainability
               </SidebarMenuButton>
@@ -94,19 +94,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarGroup className="mt-4 pt-4 border-t">
                 <SidebarGroupLabel>Admin</SidebarGroupLabel>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/inventory" isActive={pathname === '/admin/inventory'}>
+                  <SidebarMenuButton href="/admin/inventory" isActive={pathname.startsWith('/admin/inventory')}>
                     <Warehouse />
                     Inventory
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/sales" isActive={pathname === '/admin/sales'}>
+                  <SidebarMenuButton href="/admin/sales" isActive={pathname.startsWith('/admin/sales')}>
                     <LineChart />
                     Sales
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/users" isActive={pathname === '/admin/users'}>
+                  <SidebarMenuButton href="/admin/users" isActive={pathname.startsWith('/admin/users')}>
                     <Users />
                     Users
                   </SidebarMenuButton>
@@ -130,9 +130,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex items-center justify-between p-4 border-b">
           <SidebarTrigger />
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">{user.membership} Member</span>
-            </div>
+            {user && (
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">{user.membership} Member</span>
+              </div>
+            )}
             <UserNav />
           </div>
         </header>

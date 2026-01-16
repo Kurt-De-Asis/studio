@@ -10,12 +10,11 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import type { User } from '@/lib/types';
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { setUser } = useAuth();
+  const { login } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,16 +33,8 @@ export default function SignupPage() {
     
     setIsLoading(true);
 
-    // Create new user object
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      name,
-      email,
-      avatarUrl: '', // New users don't have an avatar yet
-      role: 'customer',
-      membership: 'Free', // New users start with Free tier
-    };
-    setUser(newUser); // Set user in context/localStorage
+    // Use the login function from context to create a new user
+    login({ name, email, isNewUser: true });
 
     // Mock account creation
     toast({

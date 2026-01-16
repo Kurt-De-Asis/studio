@@ -10,13 +10,11 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { mockUser } from "@/lib/data";
-import type { User } from '@/lib/types';
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { setUser } = useAuth();
+  const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -33,27 +31,7 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    // Simulate login logic.
-    // If the user logs in with the mock admin email, log them in as the admin.
-    // Otherwise, log them in as a new customer.
-    if (email === mockUser.email) {
-      setUser(mockUser);
-    } else {
-      const newCustomer: User = {
-        id: `user-${Date.now()}`,
-        name: email.split('@')[0], // A simple way to get a name
-        email: email,
-        avatarUrl: '',
-        role: 'customer',
-        membership: 'Free',
-      };
-      setUser(newCustomer);
-    }
-
-    toast({
-      title: "Login Successful!",
-      description: "Welcome back! Redirecting...",
-    });
+    login({ email });
 
     setTimeout(() => {
       router.push('/dashboard');

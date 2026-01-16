@@ -1,42 +1,93 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useState, useEffect, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { mockProducts } from '@/lib/data';
-import { GlassWater, CheckCircle, ChevronLeft, Droplet, ShoppingBag } from 'lucide-react';
+import { GlassWater, CheckCircle, ChevronLeft, Droplet, ShoppingBag, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import type { Product, Brand } from '@/lib/types';
 
-type Step = 'initial' | 'own_bottle' | 'buy_bottle' | 'refilling' | 'success';
+type Step = 'initial' | 'own_bottle' | 'buy_bottle' | 'payment' | 'refilling' | 'success';
+
+const BOTTLE_PRICES: Record<number, number> = {
+  100: 15,
+  250: 25,
+  500: 35,
+};
 
 export default function RefillPage() {
+  const { wallet, addTransaction } = useAuth();
+  const { toast } = useToast();
+
   const [step, setStep] = useState<Step>('initial');
-  const [selectedProduct, setSelectedProduct] = useState<string>('');
+  
+  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [selectedBrandId, setSelectedBrandId] = useState<string>('');
   const [refillVolume, setRefillVolume] = useState<number>(100);
+  
   const [bottleSize, setBottleSize] = useState<number>(0);
+  const [bottlePrice, setBottlePrice] = useState<number>(0);
+  
   const [progress, setProgress] = useState(0);
+  const [isFundsAlertOpen, setIsFundsAlertOpen] = useState(false);
+
+  const selectedProduct = useMemo(() => mockProducts.find(p => p.id === selectedProductId), [selectedProductId]);
+  const selectedBrand = useMemo(() => selectedProduct?.brands.find(b => b.id === selectedBrandId), [selectedProduct, selectedBrandId]);
+  
+  const refillPrice = useMemo(() => {
+    if (!selectedBrand) return 0;
+    return refillVolume * selectedBrand.pricePerMl;
+  }, [refillVolume, selectedBrand]);
+
+  const totalPrice = useMemo(() => bottlePrice + refillPrice, [bottlePrice, refillPrice]);
 
   const handleStartRefill = () => {
-    if (!selectedProduct) return;
+    if (totalPrice <= 0) return;
+    if (wallet && wallet.balance < totalPrice) {
+        setIsFundsAlertOpen(true);
+        return;
+    }
+    setStep('payment');
+  };
+
+  const handleConfirmPayment = () => {
+    if (!selectedProduct || !selectedBrand) return;
+    
+    addTransaction({
+        product: selectedProduct.name,
+        brand: selectedBrand.name,
+        volume: refillVolume,
+        price: totalPrice,
+        plasticSaved: bottleSize > 0 ? bottleSize / 10 : refillVolume / 10, // Assume 10g plastic per 100mL
+        icon: Droplet
+    });
+
     setProgress(0);
     setStep('refilling');
-  };
+  }
 
   const handleBuyBottle = (size: number) => {
     setBottleSize(size);
+    setBottlePrice(BOTTLE_PRICES[size]);
     setRefillVolume(size);
     setStep('own_bottle');
   };
   
   const resetFlow = () => {
     setStep('initial');
-    setSelectedProduct('');
+    setSelectedProductId('');
+    setSelectedBrandId('');
     setRefillVolume(100);
     setBottleSize(0);
+    setBottlePrice(0);
     setProgress(0);
   }
 
@@ -48,13 +99,14 @@ export default function RefillPage() {
       }, 300);
     } else if (step === 'refilling' && progress >= 100) {
       setTimeout(() => {
+        toast({ title: "Refill Complete!", description: "Thank you for helping the planet!" });
         setStep('success');
       }, 500);
     }
     return () => {
       clearTimeout(timer);
     };
-  }, [step, progress]);
+  }, [step, progress, toast]);
 
 
   const renderStep = () => {
@@ -98,10 +150,10 @@ export default function RefillPage() {
                 </div>
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-4">
-                {[100, 250, 500].map(size => (
-                    <Button key={size} variant="outline" className="h-24 flex-col text-lg" onClick={() => handleBuyBottle(size)}>
-                        {size}
-                        <span className="text-sm font-normal text-muted-foreground">mL</span>
+                {Object.entries(BOTTLE_PRICES).map(([size, price]) => (
+                    <Button key={size} variant="outline" className="h-24 flex-col text-lg" onClick={() => handleBuyBottle(Number(size))}>
+                        {size}mL
+                        <span className="text-sm font-normal text-muted-foreground">₱{price}</span>
                     </Button>
                 ))}
             </CardContent>
@@ -112,33 +164,48 @@ export default function RefillPage() {
         return (
           <>
             <CardHeader>
-              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep(bottleSize > 0 ? 'buy_bottle' : 'initial')}>
+              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => {
+                  bottleSize > 0 ? setStep('buy_bottle') : setStep('initial');
+                  setBottlePrice(0);
+                  setBottleSize(0);
+              }}>
                  <ChevronLeft className="h-4 w-4" />
                  Back
               </Button>
               <div className="text-center pt-8">
                  <CardTitle className="font-headline text-2xl">{bottleSize > 0 ? `Refill your ${bottleSize}mL bottle` : "Refill Your Bottle"}</CardTitle>
-                <CardDescription>Select a product and the volume you want to refill.</CardDescription>
+                <CardDescription>Select a product, brand, and volume.</CardDescription>
               </div>
             </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="space-y-2">
-                    <label className="text-sm font-medium">Product</label>
-                    <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Choose a product to refill" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {mockProducts.map(product => (
-                                <SelectItem key={product.id} value={product.id}>{product.name} ({product.category})</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+            <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Product</Label>
+                        <Select onValueChange={v => {setSelectedProductId(v); setSelectedBrandId('')}} value={selectedProductId}>
+                            <SelectTrigger><SelectValue placeholder="Choose product" /></SelectTrigger>
+                            <SelectContent>
+                                {mockProducts.map(product => (
+                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Brand</Label>
+                        <Select onValueChange={setSelectedBrandId} value={selectedBrandId} disabled={!selectedProduct}>
+                            <SelectTrigger><SelectValue placeholder="Choose brand" /></SelectTrigger>
+                            <SelectContent>
+                                {selectedProduct?.brands.map(brand => (
+                                    <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
                 <div className="space-y-3">
                      <div className="flex justify-between items-end">
-                        <label className="text-sm font-medium">Volume</label>
-                        <span className="text-2xl font-bold text-primary">{refillVolume}mL</span>
+                        <Label>Volume</Label>
+                        <span className="text-xl font-bold text-muted-foreground">{refillVolume}mL</span>
                     </div>
                     <Slider 
                         value={[refillVolume]}
@@ -150,20 +217,62 @@ export default function RefillPage() {
                     />
                     {bottleSize > 0 && <p className="text-xs text-muted-foreground text-center">Volume is fixed to your chosen bottle size.</p>}
                 </div>
-                <Button size="lg" className="w-full" onClick={handleStartRefill} disabled={!selectedProduct}>
-                    Start Refill
-                </Button>
+                <CardFooter className="flex-col gap-4 p-0">
+                    <div className="w-full flex justify-between items-center text-lg font-bold p-3 bg-muted rounded-md">
+                        <span>Total Price:</span>
+                        <span className="text-primary">₱{totalPrice.toFixed(2)}</span>
+                    </div>
+                    <Button size="lg" className="w-full" onClick={handleStartRefill} disabled={!selectedBrandId || totalPrice <= 0}>
+                        Proceed to Payment
+                    </Button>
+                </CardFooter>
             </CardContent>
           </>
         );
 
+    case 'payment':
+        return (
+            <>
+              <CardHeader>
+                <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('own_bottle')}>
+                   <ChevronLeft className="h-4 w-4" />
+                   Back
+                </Button>
+                <div className="text-center pt-8">
+                   <CardTitle className="font-headline text-2xl">Confirm Your Order</CardTitle>
+                  <CardDescription>Review your items and confirm payment.</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                  <Card className="p-4 space-y-3">
+                      <div className="flex justify-between"><span>Product:</span><span className="font-medium">{selectedProduct?.name}</span></div>
+                      <div className="flex justify-between"><span>Brand:</span><span className="font-medium">{selectedBrand?.name}</span></div>
+                      <div className="flex justify-between"><span>Volume:</span><span className="font-medium">{refillVolume}mL</span></div>
+                      {bottleSize > 0 && <div className="flex justify-between"><span>New Bottle:</span><span className="font-medium">{bottleSize}mL</span></div>}
+                  </Card>
+                   <div className="w-full flex justify-between items-center text-xl font-bold p-4 bg-muted rounded-md">
+                        <span>Total:</span>
+                        <span className="text-primary">₱{totalPrice.toFixed(2)}</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                        <Wallet className="h-4 w-4" />
+                        <span>Wallet Balance: ₱{wallet?.balance.toFixed(2)}</span>
+                    </div>
+              </CardContent>
+              <CardFooter>
+                 <Button size="lg" className="w-full" onClick={handleConfirmPayment}>
+                    Pay & Start Refill
+                </Button>
+              </CardFooter>
+            </>
+        );
+        
     case 'refilling':
-        const selectedProd = mockProducts.find(p => p.id === selectedProduct);
         return (
              <>
                 <CardHeader className="text-center">
                     <CardTitle className="font-headline text-2xl">Refilling in Progress</CardTitle>
-                    <CardDescription>Please wait while we dispense {refillVolume}mL of {selectedProd?.name}.</CardDescription>
+                    <CardDescription>Please wait while we dispense {refillVolume}mL of {selectedProduct?.name}.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col items-center justify-center space-y-4 pt-8">
                     <Progress value={progress} className="w-full" />
@@ -181,9 +290,6 @@ export default function RefillPage() {
                         <CheckCircle className="h-8 w-8" />
                     </div>
                     <CardTitle className="font-headline text-3xl">Refill Complete!</CardTitle>
-                    <CardDescription>
-                        You have successfully refilled your bottle. Thank you for helping the planet!
-                    </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     <Button size="lg" onClick={resetFlow}>
@@ -204,11 +310,27 @@ export default function RefillPage() {
   return (
     <div className="flex flex-col items-center justify-center h-full p-4">
       <Card className={cn(
-        "w-full max-w-md transition-all duration-300",
+        "w-full max-w-md transition-all duration-300 relative",
         step === 'refilling' || step === 'success' ? "text-center" : ""
       )}>
         {renderStep()}
       </Card>
+      <AlertDialog open={isFundsAlertOpen} onOpenChange={setIsFundsAlertOpen}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>Insufficient Funds</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      Your wallet balance is not enough to complete this transaction. Please add funds to your wallet.
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction asChild>
+                      <Link href="/wallet">Add Funds</Link>
+                  </AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

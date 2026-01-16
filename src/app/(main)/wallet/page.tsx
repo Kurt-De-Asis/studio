@@ -1,19 +1,60 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { mockWallet, mockUser } from "@/lib/data";
-import { Wallet as WalletIcon, Heart } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { Wallet as WalletIcon, Heart } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from '@/hooks/use-toast';
 
 export default function WalletPage() {
-  const { user } = useAuth();
-  const isMockUser = user?.id === mockUser.id;
+  const { wallet, transactions, addFunds } = useAuth();
+  const { toast } = useToast();
+  
+  const [amount, setAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  
+  const walletData = wallet || { balance: 0, loyaltyPoints: 0 };
+  
+  const handleProceed = () => {
+    const numAmount = parseFloat(amount);
+    if (!paymentMethod || !numAmount || numAmount <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Input",
+        description: "Please select a payment method and enter a valid amount.",
+      });
+      return;
+    }
+    setIsConfirmOpen(true);
+  };
 
-  const walletData = isMockUser ? mockWallet : { balance: 0, loyaltyPoints: 0 };
+  const handleConfirmCashIn = () => {
+    addFunds(parseFloat(amount));
+    setIsConfirmOpen(false);
+    setAmount('');
+    setPaymentMethod('');
+  };
+
+  // Create a mock wallet history from transactions for display
+  const walletHistory = transactions
+    .map(tx => ({ type: 'Refill Purchase', date: tx.date, amount: -tx.price }))
+    .slice(0, 3); // Show recent 3 for simplicity
+
 
   return (
     <div className="flex flex-col gap-8">
@@ -54,7 +95,7 @@ export default function WalletPage() {
           <CardContent className="space-y-4">
              <div className="space-y-2">
                 <Label htmlFor="payment-method">Payment Method</Label>
-                 <Select>
+                 <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                   <SelectTrigger id="payment-method">
                     <SelectValue placeholder="Select a method" />
                   </SelectTrigger>
@@ -68,9 +109,9 @@ export default function WalletPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="amount">Amount</Label>
-              <Input id="amount" type="number" placeholder="0.00" />
+              <Input id="amount" type="number" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
-            <Button className="w-full">Proceed to Payment</Button>
+            <Button className="w-full" onClick={handleProceed}>Proceed to Payment</Button>
           </CardContent>
         </Card>
         <Card>
@@ -79,30 +120,18 @@ export default function WalletPage() {
             <CardDescription>Recent wallet activities.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {isMockUser ? (
-              <>
-                <div className="flex items-center justify-between">
+            {walletHistory.length > 0 ? (
+              walletHistory.map((item, index) => (
+                <div key={index} className="flex items-center justify-between">
                     <div>
-                        <p className="font-medium">Refill Purchase</p>
-                        <p className="text-sm text-muted-foreground">July 22, 2024</p>
+                        <p className="font-medium">{item.type}</p>
+                        <p className="text-sm text-muted-foreground">{item.date}</p>
                     </div>
-                    <p className="font-semibold text-destructive">-₱250.00</p>
+                    <p className={`font-semibold ${item.amount < 0 ? 'text-destructive' : 'text-primary'}`}>
+                      {item.amount < 0 ? `-₱${(-item.amount).toFixed(2)}` : `+₱${item.amount.toFixed(2)}`}
+                    </p>
                 </div>
-                 <div className="flex items-center justify-between">
-                    <div>
-                        <p className="font-medium">Kiosk Cash-in</p>
-                        <p className="text-sm text-muted-foreground">July 21, 2024</p>
-                    </div>
-                    <p className="font-semibold text-primary">+₱500.00</p>
-                </div>
-                 <div className="flex items-center justify-between">
-                    <div>
-                        <p className="font-medium">Refill Purchase</p>
-                        <p className="text-sm text-muted-foreground">July 20, 2024</p>
-                    </div>
-                    <p className="font-semibold text-destructive">-₱135.00</p>
-                </div>
-              </>
+              ))
             ) : (
               <div className="text-center text-muted-foreground py-4">
                 <p>No wallet activity yet.</p>
@@ -111,6 +140,21 @@ export default function WalletPage() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Cash-in</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to add ₱{parseFloat(amount || '0').toFixed(2)} to your wallet using {paymentMethod}?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCashIn}>Confirm</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

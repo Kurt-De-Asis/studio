@@ -8,9 +8,21 @@ export type User = {
 };
 
 export type Wallet = {
-  userId: string;
   balance: number;
   loyaltyPoints: number;
+};
+
+export type Brand = {
+  id: string;
+  name: string;
+  pricePerMl: number;
+};
+
+export type Product = {
+  id: string;
+  name: string;
+  category: 'Shampoo' | 'Conditioner' | 'Body Wash' | 'Lotion' | 'Dishwashing Liquid';
+  brands: Brand[];
 };
 
 export type Transaction = {
@@ -23,23 +35,6 @@ export type Transaction = {
   price: number;
   plasticSaved: number;
   icon?: React.ComponentType<{ className?: string }>;
-};
-
-export type Product = {
-  id: string;
-  name: string;
-  category: 'Shampoo' | 'Conditioner' | 'Body Wash' | 'Lotion' | 'Dishwashing Liquid';
-  pricePerMl: number;
-};
-
-export type InventoryItem = {
-  id: string;
-  machineId: string;
-  productName: string;
-  brand: string;
-  currentStockMl: number;
-  capacityMl: number;
-  lowStockThreshold: number;
 };
 
 export type SustainabilityData = {

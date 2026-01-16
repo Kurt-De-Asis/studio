@@ -1,17 +1,13 @@
 'use client';
 
-import { mockTransactions, mockUser } from "@/lib/data"
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card"
 import { Button } from "../ui/button"
 import Link from "next/link"
-import { ArrowUpRight } from "lucide-react"
-import { useAuth } from "@/hooks/use-auth";
-import type { Transaction } from "@/lib/types";
+import { ArrowUpRight, Droplets } from "lucide-react"
 
 export function RecentTransactions() {
-  const { user } = useAuth();
-  const isMockUser = user?.id === mockUser.id;
-  const transactions: Transaction[] = isMockUser ? mockTransactions : [];
+  const { transactions } = useAuth();
 
   return (
     <Card>
@@ -28,15 +24,18 @@ export function RecentTransactions() {
         </Button>
       </CardHeader>
       <CardContent>
-        {transactions.length > 0 ? (
+        {transactions && transactions.length > 0 ? (
           <div className="space-y-4">
             {transactions.slice(0, 4).map((transaction) => (
               <div key={transaction.id} className="flex items-center gap-4">
                 <div className="bg-secondary p-2 rounded-lg">
-                  {transaction.icon && <transaction.icon className="h-6 w-6 text-primary" />}
+                  {transaction.icon 
+                    ? <transaction.icon className="h-6 w-6 text-primary" />
+                    : <Droplets className="h-6 w-6 text-primary" />
+                  }
                 </div>
                 <div className="flex-1">
-                  <p className="font-medium">{transaction.product}</p>
+                  <p className="font-medium">{transaction.product} ({transaction.brand})</p>
                   <p className="text-sm text-muted-foreground">{transaction.date}</p>
                 </div>
                 <div className="text-right">

@@ -1,20 +1,34 @@
 'use client';
 
+import { useMemo } from 'react';
 import { StatCard } from "@/components/dashboard/stat-card";
 import { SustainabilityChart } from "@/components/dashboard/sustainability-chart";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
-import { mockSustainabilityData, mockUser } from "@/lib/data";
+import { mockSustainabilityData } from "@/lib/data";
 import { Recycle, Trash2, Droplets } from "lucide-react";
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useAuth } from "@/hooks/use-auth";
+import type { SustainabilityData } from '@/lib/types';
+
 
 export default function SustainabilityPage() {
-    const { user } = useAuth();
-    const isMockUser = user?.id === mockUser.id;
-    const sustainabilityData = isMockUser ? mockSustainabilityData : { totalMlRefilled: 0, totalPlasticSavedGrams: 0, monthlyRefills: [] };
-    const totalSessions = isMockUser ? mockSustainabilityData.monthlyRefills.length * 5 : 0;
+    const { transactions } = useAuth();
+    
+    const sustainabilityData: Omit<SustainabilityData, 'monthlyRefills'> = useMemo(() => {
+        if (!transactions) return { totalMlRefilled: 0, totalPlasticSavedGrams: 0 };
+        return {
+          totalMlRefilled: transactions.reduce((acc, t) => acc + t.volume, 0),
+          totalPlasticSavedGrams: transactions.reduce((acc, t) => acc + t.plasticSaved, 0),
+        }
+    }, [transactions]);
+
+    const totalSessions = transactions?.length || 0;
+    
+    const chartData = transactions && transactions.length > 0 
+        ? mockSustainabilityData.monthlyRefills // using mock monthly data for chart visualization
+        : [];
 
     const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
     const bannerImage = PlaceHolderImages.find(img => img.id === 'sustainability-banner');
@@ -71,7 +85,7 @@ export default function SustainabilityPage() {
                     <ChartContainer config={{
                         refills: { label: 'Refills', color: 'hsl(var(--primary))' },
                     }}>
-                        <SustainabilityChart data={sustainabilityData.monthlyRefills} />
+                        <SustainabilityChart data={chartData} />
                     </ChartContainer>
                 </CardContent>
             </Card>

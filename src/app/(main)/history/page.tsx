@@ -9,15 +9,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { mockTransactions, mockUser } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
-import type { Transaction } from "@/lib/types";
 
 export default function HistoryPage() {
-  const { user } = useAuth();
-  const isMockUser = user?.id === mockUser.id;
-  const transactions: Transaction[] = isMockUser ? mockTransactions : [];
+  const { transactions } = useAuth();
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,7 +38,7 @@ export default function HistoryPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.length > 0 ? (
+            {transactions && transactions.length > 0 ? (
               transactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell>{transaction.date}</TableCell>
