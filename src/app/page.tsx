@@ -9,10 +9,13 @@ import { Logo } from "@/components/logo";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { mockUser } from "@/lib/data";
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { setUser } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -28,6 +31,10 @@ export default function LoginPage() {
     }
 
     setIsLoading(true);
+
+    // For demo, we'll log in as the mock user
+    setUser(mockUser);
+
     toast({
       title: "Login Successful!",
       description: "Welcome back! Redirecting...",

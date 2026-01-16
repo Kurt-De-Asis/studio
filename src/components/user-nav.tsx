@@ -1,3 +1,5 @@
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +12,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
-import { mockUser } from "@/lib/data";
+import { useAuth } from "@/hooks/use-auth";
+import { Skeleton } from "./ui/skeleton";
+import { useRouter } from "next/navigation";
 
 export function UserNav() {
+  const router = useRouter();
+  const { user, setUser, isLoading } = useAuth();
+
   const getInitials = (name: string) => {
     const names = name.split(' ');
     if (names.length > 1) {
@@ -21,22 +28,39 @@ export function UserNav() {
     return name.substring(0, 2);
   };
 
+  const handleLogout = () => {
+    setUser(null);
+    router.push('/');
+  }
+
+  if (isLoading) {
+    return <Skeleton className="h-9 w-9 rounded-full" />;
+  }
+
+  if (!user) {
+    return (
+       <Button asChild>
+        <Link href="/">Login</Link>
+      </Button>
+    )
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-9 w-9 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={mockUser.avatarUrl} alt={`@${mockUser.name}`} />
-            <AvatarFallback>{getInitials(mockUser.name)}</AvatarFallback>
+            <AvatarImage src={user.avatarUrl} alt={`@${user.name}`} />
+            <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">{mockUser.name}</p>
+            <p className="text-sm font-medium leading-none">{user.name}</p>
             <p className="text-xs leading-none text-muted-foreground">
-              {mockUser.email}
+              {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
@@ -47,8 +71,8 @@ export function UserNav() {
           <DropdownMenuItem>Settings</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/">Logout</Link>
+        <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+          Logout
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

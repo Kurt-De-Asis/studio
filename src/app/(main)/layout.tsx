@@ -1,3 +1,5 @@
+'use client'; // Needs to be a client component
+
 import {
   SidebarProvider,
   Sidebar,
@@ -22,14 +24,32 @@ import {
   LineChart,
   Users,
   Settings,
-  Badge,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { UserNav } from "@/components/user-nav";
-import { Button } from "@/components/ui/button";
-import { mockUser } from "@/lib/data";
+import { useAuth } from "@/hooks/use-auth";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.replace('/');
+    }
+  }, [isLoading, user, router]);
+
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p>Loading...</p>
+      </div>
+    )
+  }
+  
   return (
     <SidebarProvider>
       <Sidebar>
@@ -108,7 +128,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <SidebarTrigger />
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="font-semibold">{mockUser.membership} Member</span>
+              <span className="font-semibold">{user.membership} Member</span>
             </div>
             <UserNav />
           </div>
