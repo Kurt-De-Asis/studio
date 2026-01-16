@@ -1,6 +1,6 @@
 import type { User, Wallet, Transaction, Product, InventoryItem, SustainabilityData } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Droplets, GlassWater, Soap, WashingMachine, SprayCan } from 'lucide-react';
+import { Droplets, GlassWater, Citrus, WashingMachine, SprayCan } from 'lucide-react';
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '';
 
@@ -30,7 +30,7 @@ export const mockProducts: Product[] = [
 export const mockTransactions: Transaction[] = [
   { id: 'txn-001', userId: 'user-001', date: '2024-07-22', product: 'Ocean Breeze', brand: 'AquaFresh', volume: 500, price: 250, plasticSaved: 50, icon: Droplets },
   { id: 'txn-002', userId: 'user-001', date: '2024-07-20', product: 'Citrus Burst', brand: 'Zest', volume: 300, price: 135, plasticSaved: 30, icon: GlassWater },
-  { id: 'txn-003', userId: 'user-001', date: '2024-07-15', product: 'Lemon Power', brand: 'Sparkle', volume: 1000, price: 300, plasticSaved: 100, icon: Soap },
+  { id: 'txn-003', userId: 'user-001', date: '2024-07-15', product: 'Lemon Power', brand: 'Sparkle', volume: 1000, price: 300, plasticSaved: 100, icon: Citrus },
   { id: 'txn-004', userId: 'user-001', date: '2024-07-05', product: 'Silk & Shine', brand: 'Silky', volume: 400, price: 220, plasticSaved: 40, icon: WashingMachine },
   { id: 'txn-005', userId: 'user-001', date: '2024-06-28', product: 'Aloe Vera', brand: 'Soothe', volume: 200, price: 120, plasticSaved: 20, icon: SprayCan },
 ];
