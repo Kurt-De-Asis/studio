@@ -1,11 +1,43 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogin = () => {
+    if (!email || !password) {
+       toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: "Please enter your email and password.",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    toast({
+      title: "Login Successful!",
+      description: "Welcome back! Redirecting...",
+    });
+
+    setTimeout(() => {
+      router.push('/dashboard');
+    }, 1500);
+  }
+
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="mx-auto max-w-sm w-full shadow-lg">
@@ -20,7 +52,7 @@ export default function LoginPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" type="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
             </div>
             <div className="space-y-2">
               <div className="flex items-center">
@@ -29,10 +61,10 @@ export default function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
             </div>
-            <Button asChild className="w-full">
-              <Link href="/dashboard">Login</Link>
+            <Button onClick={handleLogin} disabled={isLoading} className="w-full">
+              {isLoading ? 'Logging in...' : 'Login'}
             </Button>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -44,7 +76,7 @@ export default function LoginPage() {
                 </span>
               </div>
             </div>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full" disabled={isLoading}>
               Sign in with Google
             </Button>
           </div>

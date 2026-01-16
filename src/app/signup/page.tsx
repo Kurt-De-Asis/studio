@@ -1,11 +1,46 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleCreateAccount = () => {
+    // Basic validation
+    if (!name || !email || !password) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please fill out all fields to create an account.",
+      });
+      return;
+    }
+    
+    setIsLoading(true);
+    // Mock account creation
+    toast({
+      title: "Account Created!",
+      description: "Welcome to zerefilogy. Redirecting you to the dashboard...",
+    });
+
+    setTimeout(() => {
+      router.push('/dashboard');
+    }, 2000);
+  };
+
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="mx-auto max-w-sm w-full shadow-lg">
@@ -20,18 +55,18 @@ export default function SignupPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
-              <Input id="name" type="text" placeholder="John Doe" required />
+              <Input id="name" type="text" placeholder="John Doe" required value={name} onChange={(e) => setName(e.target.value)} disabled={isLoading} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" type="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoading} />
             </div>
-            <Button asChild className="w-full">
-              <Link href="/dashboard">Create Account</Link>
+            <Button onClick={handleCreateAccount} disabled={isLoading} className="w-full">
+              {isLoading ? 'Creating Account...' : 'Create Account'}
             </Button>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
@@ -43,7 +78,7 @@ export default function SignupPage() {
                 </span>
               </div>
             </div>
-            <Button variant="outline" className="w-full">
+            <Button variant="outline" className="w-full" disabled={isLoading}>
               Sign up with Google
             </Button>
           </div>
