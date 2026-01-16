@@ -57,13 +57,13 @@
     {
       "id": "product-soap",
       "description": "Soap dispenser",
-      "imageUrl": "https://images.unsplash.com/photo-1614806686974-4d53169a47cd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8c29hcCUyMGRpc3BlbnNlcnxlbnwwfHx8fDE3Njg1NzYxOTN8MA&ixlib-rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-1614806686974-4d53169a47cd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8c29hcCUyMGRpc3BlbnNlcnxlbnwwfHx8fDE3Njg1NzYxOTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "soap dispenser"
     },
     {
       "id": "app-logo",
       "description": "Zerefilogy application logo",
-      "imageUrl": "https://i.ibb.co/Rbrg8p1/zerefilogy-logo.png",
+      "imageUrl": "https://i.imgur.com/sfaCZEE.png",
       "imageHint": "leaf logo"
     }
   ]
