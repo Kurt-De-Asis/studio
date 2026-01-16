@@ -29,11 +29,12 @@ import { Logo } from "@/components/logo";
 import { UserNav } from "@/components/user-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -59,31 +60,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive>
+              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'}>
                 <LayoutDashboard />
                 Dashboard
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/refill">
+              <SidebarMenuButton href="/refill" isActive={pathname === '/refill'}>
                 <Droplets />
                 Start Refill
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/history">
+              <SidebarMenuButton href="/history" isActive={pathname === '/history'}>
                 <History />
                 History
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/wallet">
+              <SidebarMenuButton href="/wallet" isActive={pathname === '/wallet'}>
                 <Wallet />
                 Wallet
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/sustainability">
+              <SidebarMenuButton href="/sustainability" isActive={pathname === '/sustainability'}>
                 <Leaf />
                 Sustainability
               </SidebarMenuButton>
@@ -93,19 +94,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <SidebarGroup className="mt-4 pt-4 border-t">
                 <SidebarGroupLabel>Admin</SidebarGroupLabel>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/inventory">
+                  <SidebarMenuButton href="/admin/inventory" isActive={pathname === '/admin/inventory'}>
                     <Warehouse />
                     Inventory
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/sales">
+                  <SidebarMenuButton href="/admin/sales" isActive={pathname === '/admin/sales'}>
                     <LineChart />
                     Sales
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="/admin/users">
+                  <SidebarMenuButton href="/admin/users" isActive={pathname === '/admin/users'}>
                     <Users />
                     Users
                   </SidebarMenuButton>
