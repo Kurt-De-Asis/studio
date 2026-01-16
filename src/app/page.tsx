@@ -11,7 +11,7 @@ export default function LoginPage() {
       <Card className="mx-auto max-w-sm w-full shadow-lg">
         <CardHeader className="space-y-2 text-center">
           <div className="inline-flex items-center justify-center gap-2 mb-2">
-            <Logo className="text-primary [&_img]:h-8 [&_img]:w-8 [&>h1]:text-4xl" />
+            <Logo className="[&_img]:h-8 [&_img]:w-8 [&>h1]:text-4xl" />
           </div>
           <CardTitle className="text-2xl font-bold font-headline">Welcome Back</CardTitle>
           <CardDescription>Enter your credentials to access your account.</CardDescription>
