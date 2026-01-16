@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'Zerefill',
+  title: 'Zerefilogy',
   description: 'Zero-Waste Refill Store Self-Service & Inventory Management',
 };
 

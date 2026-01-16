@@ -39,7 +39,7 @@ const prompt = ai.definePrompt({
   name: 'smartPromoSuggestionPrompt',
   input: {schema: SmartPromoSuggestionInputSchema},
   output: {schema: SmartPromoSuggestionOutputSchema},
-  prompt: `You are a marketing expert at Zerefill, a zero-waste refill store. Based on a customer's refill history and current inventory levels, you will suggest relevant promos and product combinations.
+  prompt: `You are a marketing expert at zerefilogy, a zero-waste refill store. Based on a customer's refill history and current inventory levels, you will suggest relevant promos and product combinations.
 
 Refill History: {{{refillHistory}}}
 Inventory Levels: {{{inventoryLevels}}}

@@ -45,7 +45,7 @@ export default function RefillPage() {
           </div>
           <CardTitle className="font-headline text-3xl">Ready to Refill?</CardTitle>
           <CardDescription>
-            Scan this QR code at any Zerefill station to start.
+            Scan this QR code at any zerefilogy station to start.
           </CardDescription>
         </CardHeader>
         <CardContent>

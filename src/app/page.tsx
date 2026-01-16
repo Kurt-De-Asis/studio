@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { Leaf } from "lucide-react";
+import { Logo } from "@/components/logo";
 
 export default function LoginPage() {
   return (
@@ -11,8 +11,7 @@ export default function LoginPage() {
       <Card className="mx-auto max-w-sm w-full shadow-lg">
         <CardHeader className="space-y-2 text-center">
           <div className="inline-flex items-center justify-center gap-2 mb-2">
-            <Leaf className="h-8 w-8 text-primary" />
-            <h1 className="text-4xl font-headline text-primary">Zerefill</h1>
+            <Logo className="text-primary [&>svg]:h-8 [&>svg]:w-8 [&>h1]:text-4xl" />
           </div>
           <CardTitle className="text-2xl font-bold font-headline">Welcome Back</CardTitle>
           <CardDescription>Enter your credentials to access your account.</CardDescription>
