@@ -1,13 +1,22 @@
+'use client';
+
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Wallet, Heart, Recycle, BarChart } from "lucide-react";
-import { mockWallet, mockSustainabilityData } from "@/lib/data";
+import { mockWallet, mockSustainabilityData, mockUser } from "@/lib/data";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { PromoSuggestions } from "@/components/dashboard/promo-suggestions";
 import { SustainabilityChart } from "@/components/dashboard/sustainability-chart";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const isMockUser = user?.id === mockUser.id;
+  
+  const walletData = isMockUser ? mockWallet : { balance: 0, loyaltyPoints: 0 };
+  const sustainabilityData = isMockUser ? mockSustainabilityData : { totalMlRefilled: 0, totalPlasticSavedGrams: 0, monthlyRefills: [] };
+
   const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 
   return (
@@ -20,25 +29,25 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Wallet Balance"
-          value={`₱${mockWallet.balance.toFixed(2)}`}
+          value={`₱${walletData.balance.toFixed(2)}`}
           icon={Wallet}
           description="Your available funds"
         />
         <StatCard
           title="Loyalty Points"
-          value={formatNumber(mockWallet.loyaltyPoints)}
+          value={formatNumber(walletData.loyaltyPoints)}
           icon={Heart}
           description="Earn points on every refill"
         />
         <StatCard
           title="Total Refilled"
-          value={`${formatNumber(mockSustainabilityData.totalMlRefilled)} mL`}
+          value={`${formatNumber(sustainabilityData.totalMlRefilled)} mL`}
           icon={Recycle}
           description="Your total refill volume"
         />
         <StatCard
           title="Plastic Saved"
-          value={`${formatNumber(mockSustainabilityData.totalPlasticSavedGrams)} g`}
+          value={`${formatNumber(sustainabilityData.totalPlasticSavedGrams)} g`}
           icon={BarChart}
           description="Estimated plastic waste reduced"
         />
@@ -55,7 +64,7 @@ export default function DashboardPage() {
               <ChartContainer config={{
                 refills: { label: 'Refills', color: 'hsl(var(--primary))' },
               }}>
-                <SustainabilityChart />
+                <SustainabilityChart data={sustainabilityData.monthlyRefills} />
               </ChartContainer>
             </CardContent>
           </Card>

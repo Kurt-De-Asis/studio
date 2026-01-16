@@ -1,13 +1,21 @@
+'use client';
+
 import { StatCard } from "@/components/dashboard/stat-card";
 import { SustainabilityChart } from "@/components/dashboard/sustainability-chart";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
-import { mockSustainabilityData } from "@/lib/data";
+import { mockSustainabilityData, mockUser } from "@/lib/data";
 import { Recycle, Trash2, Droplets } from "lucide-react";
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useAuth } from "@/hooks/use-auth";
 
 export default function SustainabilityPage() {
+    const { user } = useAuth();
+    const isMockUser = user?.id === mockUser.id;
+    const sustainabilityData = isMockUser ? mockSustainabilityData : { totalMlRefilled: 0, totalPlasticSavedGrams: 0, monthlyRefills: [] };
+    const totalSessions = isMockUser ? mockSustainabilityData.monthlyRefills.length * 5 : 0;
+
     const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
     const bannerImage = PlaceHolderImages.find(img => img.id === 'sustainability-banner');
 
@@ -36,19 +44,19 @@ export default function SustainabilityPage() {
             <div className="grid gap-4 md:grid-cols-3">
                 <StatCard 
                     title="Total Refill Volume" 
-                    value={`${formatNumber(mockSustainabilityData.totalMlRefilled)} mL`} 
+                    value={`${formatNumber(sustainabilityData.totalMlRefilled)} mL`} 
                     icon={Droplets}
                     description="Equivalent to dozens of small bottles."
                 />
                  <StatCard 
                     title="Plastic Waste Reduced" 
-                    value={`${formatNumber(mockSustainabilityData.totalPlasticSavedGrams)} g`} 
+                    value={`${formatNumber(sustainabilityData.totalPlasticSavedGrams)} g`} 
                     icon={Trash2}
                     description="You've kept this much plastic out of landfills."
                 />
                  <StatCard 
                     title="Total Refill Sessions" 
-                    value={formatNumber(mockSustainabilityData.monthlyRefills.length * 5)} // mock
+                    value={formatNumber(totalSessions)}
                     icon={Recycle}
                     description="Every session counts!"
                 />
@@ -63,7 +71,7 @@ export default function SustainabilityPage() {
                     <ChartContainer config={{
                         refills: { label: 'Refills', color: 'hsl(var(--primary))' },
                     }}>
-                        <SustainabilityChart />
+                        <SustainabilityChart data={sustainabilityData.monthlyRefills} />
                     </ChartContainer>
                 </CardContent>
             </Card>

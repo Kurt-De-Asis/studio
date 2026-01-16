@@ -9,7 +9,7 @@ export const mockUser: User = {
   name: 'Alex Doe',
   email: 'alex.doe@example.com',
   avatarUrl: userAvatar,
-  role: 'customer',
+  role: 'admin',
   membership: 'Premium',
 };
 

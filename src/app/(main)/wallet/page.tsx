@@ -1,12 +1,20 @@
+'use client';
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { mockWallet } from "@/lib/data";
+import { mockWallet, mockUser } from "@/lib/data";
 import { Wallet as WalletIcon, Heart } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function WalletPage() {
+  const { user } = useAuth();
+  const isMockUser = user?.id === mockUser.id;
+
+  const walletData = isMockUser ? mockWallet : { balance: 0, loyaltyPoints: 0 };
+
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -21,7 +29,7 @@ export default function WalletPage() {
             <WalletIcon className="h-4 w-4 text-primary-foreground/70" />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold">₱{mockWallet.balance.toFixed(2)}</div>
+            <div className="text-4xl font-bold">₱{walletData.balance.toFixed(2)}</div>
             <p className="text-xs text-primary-foreground/80">Available for refills</p>
           </CardContent>
         </Card>
@@ -31,7 +39,7 @@ export default function WalletPage() {
             <Heart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-bold">{mockWallet.loyaltyPoints}</div>
+            <div className="text-4xl font-bold">{walletData.loyaltyPoints}</div>
             <p className="text-xs text-muted-foreground">Redeem for discounts</p>
           </CardContent>
         </Card>
@@ -71,27 +79,35 @@ export default function WalletPage() {
             <CardDescription>Recent wallet activities.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="font-medium">Refill Purchase</p>
-                    <p className="text-sm text-muted-foreground">July 22, 2024</p>
+            {isMockUser ? (
+              <>
+                <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-medium">Refill Purchase</p>
+                        <p className="text-sm text-muted-foreground">July 22, 2024</p>
+                    </div>
+                    <p className="font-semibold text-destructive">-₱250.00</p>
                 </div>
-                <p className="font-semibold text-destructive">-₱250.00</p>
-            </div>
-             <div className="flex items-center justify-between">
-                <div>
-                    <p className="font-medium">Kiosk Cash-in</p>
-                    <p className="text-sm text-muted-foreground">July 21, 2024</p>
+                 <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-medium">Kiosk Cash-in</p>
+                        <p className="text-sm text-muted-foreground">July 21, 2024</p>
+                    </div>
+                    <p className="font-semibold text-primary">+₱500.00</p>
                 </div>
-                <p className="font-semibold text-primary">+₱500.00</p>
-            </div>
-             <div className="flex items-center justify-between">
-                <div>
-                    <p className="font-medium">Refill Purchase</p>
-                    <p className="text-sm text-muted-foreground">July 20, 2024</p>
+                 <div className="flex items-center justify-between">
+                    <div>
+                        <p className="font-medium">Refill Purchase</p>
+                        <p className="text-sm text-muted-foreground">July 20, 2024</p>
+                    </div>
+                    <p className="font-semibold text-destructive">-₱135.00</p>
                 </div>
-                <p className="font-semibold text-destructive">-₱135.00</p>
-            </div>
+              </>
+            ) : (
+              <div className="text-center text-muted-foreground py-4">
+                <p>No wallet activity yet.</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

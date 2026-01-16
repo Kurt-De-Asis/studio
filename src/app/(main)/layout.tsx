@@ -89,27 +89,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
 
-            <SidebarGroup className="mt-4 pt-4 border-t">
-              <SidebarGroupLabel>Admin</SidebarGroupLabel>
-              <SidebarMenuItem>
-                <SidebarMenuButton href="/admin/inventory">
-                  <Warehouse />
-                  Inventory
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton href="/admin/sales">
-                  <LineChart />
-                  Sales
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton href="/admin/users">
-                  <Users />
-                  Users
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarGroup>
+            {user.role === 'admin' && (
+              <SidebarGroup className="mt-4 pt-4 border-t">
+                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/admin/inventory">
+                    <Warehouse />
+                    Inventory
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/admin/sales">
+                    <LineChart />
+                    Sales
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/admin/users">
+                    <Users />
+                    Users
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarGroup>
+            )}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>

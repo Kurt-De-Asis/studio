@@ -2,19 +2,22 @@
 
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
 import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
-import { mockSustainabilityData } from "@/lib/data"
 
-const chartConfig = {
-  refills: {
-    label: "Refills (mL)",
-    color: "hsl(var(--primary))",
-  },
+type SustainabilityChartProps = {
+  data: { month: string; refills: number }[];
 }
 
-export function SustainabilityChart() {
+export function SustainabilityChart({ data }: SustainabilityChartProps) {
+    if (!data || data.length === 0) {
+    return (
+        <div className="flex items-center justify-center h-[350px]">
+            <p className="text-muted-foreground">No refill data yet.</p>
+        </div>
+    )
+  }
   return (
     <ResponsiveContainer width="100%" height={350}>
-      <BarChart data={mockSustainabilityData.monthlyRefills}>
+      <BarChart data={data}>
         <XAxis
           dataKey="month"
           stroke="#888888"
