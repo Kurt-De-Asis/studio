@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
+import { Label } from "@/components/ui/label";
 import { mockProducts } from '@/lib/data';
 import { GlassWater, CheckCircle, ChevronLeft, Droplet, ShoppingBag, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -334,3 +335,5 @@ export default function RefillPage() {
     </div>
   );
 }
+
+    
