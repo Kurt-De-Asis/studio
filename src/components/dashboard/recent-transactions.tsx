@@ -1,0 +1,43 @@
+import { mockTransactions } from "@/lib/data"
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card"
+import { Button } from "../ui/button"
+import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
+
+export function RecentTransactions() {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center">
+        <div className="grid gap-2">
+            <CardTitle>Recent Transactions</CardTitle>
+            <CardDescription>Your last few refills.</CardDescription>
+        </div>
+        <Button asChild size="sm" className="ml-auto gap-1">
+          <Link href="/history">
+            View All
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {mockTransactions.slice(0, 4).map((transaction) => (
+            <div key={transaction.id} className="flex items-center gap-4">
+              <div className="bg-secondary p-2 rounded-lg">
+                {transaction.icon && <transaction.icon className="h-6 w-6 text-primary" />}
+              </div>
+              <div className="flex-1">
+                <p className="font-medium">{transaction.product}</p>
+                <p className="text-sm text-muted-foreground">{transaction.date}</p>
+              </div>
+              <div className="text-right">
+                 <p className="font-semibold">-₱{transaction.price.toFixed(2)}</p>
+                 <p className="text-sm text-muted-foreground">{transaction.volume}mL</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
