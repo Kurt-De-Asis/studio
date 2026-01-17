@@ -5,9 +5,8 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GlassWater, ChevronLeft, Droplet, ShoppingBag, CheckCircle, Wallet, Wind, QrCode, Camera, Download } from 'lucide-react';
+import { GlassWater, ChevronLeft, Droplet, ShoppingBag, CheckCircle, Wallet, Wind, QrCode, Camera } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
 import { mockProducts } from '@/lib/data';
 import { Progress } from '@/components/ui/progress';
@@ -20,7 +19,6 @@ import type { Transaction } from '@/lib/types';
 type Step = 
   | 'initial'
   // "Own Bottle" flow
-  | 'show_user_qr'
   | 'scan_own_bottle'
   | 'refill_own_bottle'
   | 'payment_own_bottle'
@@ -57,7 +55,6 @@ export default function RefillPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | undefined>(undefined);
   const [isScanning, setIsScanning] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const downloadLinkRef = useRef<HTMLAnchorElement>(null);
   
   const [progress, setProgress] = useState(0);
   const [finalTransactionDetails, setFinalTransactionDetails] = useState<Omit<Transaction, 'id' | 'userId' | 'date'> | null>(null);
@@ -188,11 +185,6 @@ export default function RefillPage() {
       setStep('payment_own_bottle');
   }
 
-  const handleDownloadAndScan = () => {
-    downloadLinkRef.current?.click();
-    setStep('scan_own_bottle');
-  };
-
   const handleConfirmPayment = () => {
     if (!user || !wallet || !selectedProduct || !selectedBrand || !selectedNewBottle) return;
 
@@ -286,7 +278,7 @@ export default function RefillPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => { setIsOwnBottleFlow(true); setStep('show_user_qr')}}>
+              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => { setIsOwnBottleFlow(true); setStep('scan_own_bottle')}}>
                 <GlassWater className="h-6 w-6" />
                 <span>Use My Own Bottle</span>
               </Button>
@@ -295,47 +287,6 @@ export default function RefillPage() {
                 <span>Buy a Zerefilogy Bottle</span>
               </Button>
             </CardContent>
-          </>
-        );
-
-      case 'show_user_qr':
-        const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${user?.id || 'zerefilogy-user'}`;
-        return (
-          <>
-            <CardHeader>
-              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={resetFlow}>
-                <ChevronLeft className="h-4 w-4" /> Back
-              </Button>
-              <div className="text-center pt-8">
-                <CardTitle className="font-headline text-2xl">Your Refill QR Code</CardTitle>
-                <CardDescription>
-                  Download your code, then scan your bottle to proceed.
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center justify-center gap-4">
-              {user ? (
-                <Image
-                  src={qrCodeUrl}
-                  alt="Your single-use QR Code"
-                  width={250}
-                  height={250}
-                  className="rounded-lg bg-white p-2"
-                />
-              ) : (
-                <div className="w-[250px] h-[250px] bg-muted rounded-lg flex items-center justify-center">
-                  <p className="text-muted-foreground">Generating QR Code...</p>
-                </div>
-              )}
-            </CardContent>
-            <CardFooter className="flex-col gap-2">
-                <Button className="w-full" onClick={handleDownloadAndScan}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Download QR & Scan Bottle
-                </Button>
-                <a href={qrCodeUrl} download={`zerefilogy-qr-${user?.id}.png`} ref={downloadLinkRef} style={{ display: 'none' }} />
-                <Button variant="outline" className="w-full" onClick={resetFlow}>Cancel</Button>
-            </CardFooter>
           </>
         );
         
@@ -367,7 +318,7 @@ export default function RefillPage() {
           return (
             <>
                 <CardHeader>
-                    <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep(isOwnBottleFlow ? 'show_user_qr' : 'select_bottle_size')}>
+                    <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep(isOwnBottleFlow ? 'initial' : 'select_bottle_size')}>
                         <ChevronLeft className="h-4 w-4" /> Back
                     </Button>
                      <div className="text-center pt-8">
