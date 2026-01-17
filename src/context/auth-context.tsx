@@ -20,6 +20,9 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 const isServer = typeof window === 'undefined';
 
+const getUserStorageKey = (key: string, email: string) => `zerefilogy_${key}_${email}`;
+
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -33,33 +36,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
     };
     try {
-      const storedUser = localStorage.getItem('user');
-      const storedWallet = localStorage.getItem('wallet');
-      const storedTransactions = localStorage.getItem('transactions');
+      const currentUserEmail = localStorage.getItem('zerefilogy_currentUserEmail');
       
-      if (storedUser) setUser(JSON.parse(storedUser));
-      if (storedWallet) setWallet(JSON.parse(storedWallet));
-      if (storedTransactions) setTransactions(JSON.parse(storedTransactions));
-
+      if (currentUserEmail) {
+        if (currentUserEmail === mockUser.email) {
+            setUser(mockUser);
+            setWallet(mockWallet);
+            setTransactions(mockTransactions);
+        } else {
+            const storedUser = localStorage.getItem(getUserStorageKey('user', currentUserEmail));
+            const storedWallet = localStorage.getItem(getUserStorageKey('wallet', currentUserEmail));
+            const storedTransactions = localStorage.getItem(getUserStorageKey('transactions', currentUserEmail));
+            
+            if (storedUser) setUser(JSON.parse(storedUser));
+            if (storedWallet) setWallet(JSON.parse(storedWallet));
+            if (storedTransactions) setTransactions(JSON.parse(storedTransactions));
+        }
+      }
     } catch (error) {
       console.error("Failed to parse data from localStorage", error);
-      logout();
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isServer || isLoading) return;
+    if (isServer || isLoading || !user || !user.email) return;
+    
+    if (user.email === mockUser.email) return;
+
     try {
-        if(user) localStorage.setItem('user', JSON.stringify(user));
-        else localStorage.removeItem('user');
-
-        if(wallet) localStorage.setItem('wallet', JSON.stringify(wallet));
-        else localStorage.removeItem('wallet');
-
-        if(transactions) localStorage.setItem('transactions', JSON.stringify(transactions));
-        else localStorage.removeItem('transactions');
+        localStorage.setItem(getUserStorageKey('user', user.email), JSON.stringify(user));
+        if (wallet) localStorage.setItem(getUserStorageKey('wallet', user.email), JSON.stringify(wallet));
+        if (transactions) localStorage.setItem(getUserStorageKey('transactions', user.email), JSON.stringify(transactions));
     } catch (error) {
         console.error("Failed to save data to localStorage", error);
     }
@@ -70,49 +79,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setWallet(null);
     setTransactions([]);
     if(!isServer){
-        localStorage.removeItem('user');
-        localStorage.removeItem('wallet');
-        localStorage.removeItem('transactions');
+        localStorage.removeItem('zerefilogy_currentUserEmail');
     }
   }, []);
 
   const login = useCallback(({ email, name, isNewUser = false }: { email: string; name?: string; isNewUser?: boolean }) => {
-    // Admin user logs in with mock data
     if (email === mockUser.email) {
       setUser(mockUser);
       setWallet(mockWallet);
       setTransactions(mockTransactions);
+      if (!isServer) localStorage.setItem('zerefilogy_currentUserEmail', email);
       toast({ title: "Login Successful!", description: "Welcome back, Admin!" });
       return;
     }
     
-    // For other users, check if they exist or create new
     if(isServer) return;
 
-    let existingUser = null;
-    try {
-        const storedUser = localStorage.getItem('user');
-        if(storedUser) {
-            const parsedUser = JSON.parse(storedUser);
-            if(parsedUser.email === email) {
-                existingUser = parsedUser;
-            }
-        }
-    } catch (error) {
-        console.error("Error reading from local storage during login", error);
-    }
+    const storedUser = localStorage.getItem(getUserStorageKey('user', email));
 
+    if (storedUser && !isNewUser) {
+        const storedWallet = localStorage.getItem(getUserStorageKey('wallet', email));
+        const storedTransactions = localStorage.getItem(getUserStorageKey('transactions', email));
 
-    if (existingUser && !isNewUser) {
-        // Existing user logs in
-        setUser(existingUser);
-        const storedWallet = localStorage.getItem('wallet');
-        const storedTransactions = localStorage.getItem('transactions');
+        setUser(JSON.parse(storedUser));
         setWallet(storedWallet ? JSON.parse(storedWallet) : { balance: 0, loyaltyPoints: 0 });
         setTransactions(storedTransactions ? JSON.parse(storedTransactions) : []);
+        localStorage.setItem('zerefilogy_currentUserEmail', email);
         toast({ title: "Login Successful!", description: "Welcome back!" });
     } else {
-        // New user signs up
         const newUser: User = {
             id: `user-${Date.now()}`,
             name: name || email.split('@')[0],
@@ -124,7 +118,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(newUser);
         setWallet({ balance: 0, loyaltyPoints: 0 });
         setTransactions([]);
-        toast({ title: "Account Created!", description: "Welcome to zerefilogy." });
+        localStorage.setItem('zerefilogy_currentUserEmail', email);
+        if (isNewUser) {
+          toast({ title: "Account Created!", description: "Welcome to zerefilogy." });
+        } else {
+          toast({ title: "Login Successful!", description: "Welcome!" });
+        }
     }
   }, [toast]);
 
@@ -153,9 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       date: new Date().toLocaleDateString(),
     };
     
-    // Update wallet
     const newBalance = wallet.balance - newTxData.price;
-    // Earn 1 point for every 10 pesos spent
     const newLoyaltyPoints = wallet.loyaltyPoints + Math.floor(newTxData.price / 10);
     
     setWallet({ balance: newBalance, loyaltyPoints: newLoyaltyPoints });
