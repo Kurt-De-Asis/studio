@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -11,20 +10,20 @@ import { mockProducts } from '@/lib/data';
 import { GlassWater, CheckCircle, ChevronLeft, Droplet, ShoppingBag, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Product, Brand } from '@/lib/types';
 import { membershipTiers } from '@/context/auth-context';
 
-type Step = 'initial' | 'select_volume' | 'buy_bottle' | 'product_selection' | 'payment' | 'refilling' | 'success';
+type Step = 'initial' | 'buy_bottle' | 'product_selection' | 'payment' | 'refilling' | 'success' | 'show_qr';
 
 const BOTTLE_PRICES: Record<number, number> = {
   100: 15,
   250: 25,
   500: 35,
 };
-const REFILL_VOLUMES = [100, 250, 500, 1000];
 
 export default function RefillPage() {
   const { wallet, addTransaction, user } = useAuth();
@@ -92,13 +91,6 @@ export default function RefillPage() {
     setRefillVolume(size);
     setStep('product_selection');
   };
-
-  const handleSelectVolume = (volume: number) => {
-    setBottleSize(0);
-    setBottlePrice(0);
-    setRefillVolume(volume);
-    setStep('product_selection');
-  }
   
   const resetFlow = () => {
     setStep('initial');
@@ -143,7 +135,7 @@ export default function RefillPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('select_volume')}>
+              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('show_qr')}>
                 <GlassWater className="h-6 w-6" />
                 <span>Use My Own Bottle</span>
               </Button>
@@ -155,27 +147,42 @@ export default function RefillPage() {
           </>
         );
 
-      case 'select_volume':
+      case 'show_qr':
         return (
-           <>
+          <>
             <CardHeader>
-                <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('initial')}>
-                    <ChevronLeft className="h-4 w-4" />
-                    Back
-                </Button>
-                <div className="text-center pt-8">
-                    <CardTitle className="font-headline text-2xl">Choose Refill Volume</CardTitle>
-                    <CardDescription>How much would you like to refill in your own bottle?</CardDescription>
-                </div>
+              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('initial')}>
+                  <ChevronLeft className="h-4 w-4" />
+                  Back
+              </Button>
+              <div className="text-center pt-8">
+                  <CardTitle className="font-headline text-2xl">Scan to Start Refill</CardTitle>
+                  <CardDescription>Present this QR code to the Zerefilogy machine scanner.</CardDescription>
+              </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-4">
-                {REFILL_VOLUMES.map((volume) => (
-                    <Button key={volume} variant="outline" className="h-24 flex-col text-lg" onClick={() => handleSelectVolume(volume)}>
-                        {volume}mL
-                    </Button>
-                ))}
+            <CardContent className="flex flex-col items-center gap-6">
+              {user && (
+                <div className="p-4 bg-white rounded-lg border">
+                  <Image
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(JSON.stringify({ userId: user.id }))}`}
+                    width={220}
+                    height={220}
+                    alt="QR Code for user identification"
+                  />
+                </div>
+              )}
+              <div className="text-sm text-muted-foreground text-center max-w-sm space-y-2">
+                  <p>1. Scan this code on the machine to identify your account.</p>
+                  <p>2. Select your product, brand, and volume on the machine's screen.</p>
+                  <p>3. Complete the payment and refill process using the machine.</p>
+              </div>
             </CardContent>
-           </>
+            <CardFooter>
+              <Button className="w-full" variant="outline" onClick={resetFlow}>
+                  Done
+              </Button>
+            </CardFooter>
+          </>
         );
       
       case 'buy_bottle':
@@ -207,7 +214,7 @@ export default function RefillPage() {
           <>
             <CardHeader>
               <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => {
-                  bottleSize > 0 ? setStep('buy_bottle') : setStep('select_volume');
+                  setStep('buy_bottle');
                   setSelectedProductId('');
                   setSelectedBrandId('');
               }}>
@@ -215,7 +222,7 @@ export default function RefillPage() {
                  Back
               </Button>
               <div className="text-center pt-8">
-                 <CardTitle className="font-headline text-2xl">{bottleSize > 0 ? `Refill your new ${bottleSize}mL bottle` : `Refilling ${refillVolume}mL`}</CardTitle>
+                 <CardTitle className="font-headline text-2xl">{`Refill your new ${bottleSize}mL bottle`}</CardTitle>
                 <CardDescription>Select a product and brand to continue.</CardDescription>
               </div>
             </CardHeader>
