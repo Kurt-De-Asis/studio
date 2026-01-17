@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GlassWater, ChevronLeft, Droplet, ShoppingBag, CheckCircle, Wallet, Wind, QrCode, Camera } from 'lucide-react';
+import { GlassWater, ChevronLeft, Droplet, ShoppingBag, CheckCircle, Wallet, Wind, QrCode, Camera, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
@@ -17,8 +17,7 @@ import { Label } from '@/components/ui/label';
 // Let's define the steps
 type Step = 
   | 'initial'
-  | 'scan_own_bottle'
-  | 'own_bottle_success'
+  | 'show_user_qr'
   | 'select_bottle_size'
   | 'scan_new_bottle'
   | 'refill_new_bottle'
@@ -53,7 +52,8 @@ export default function RefillPage() {
   
   const refillPrice = useMemo(() => {
     if (!selectedBrand || !selectedNewBottle) return 0;
-    const currentTier = user?.membership ? membershipTiers[user.membership] : membershipTiers.Free;
+    const currentTierName = user?.membership || 'Free';
+    const currentTier = membershipTiers[currentTierName];
     const price = selectedNewBottle.size * selectedBrand.pricePerMl;
     return price * (1 - currentTier.discount);
   }, [selectedBrand, selectedNewBottle, user?.membership, membershipTiers]);
@@ -79,7 +79,7 @@ export default function RefillPage() {
   
   // Camera Permission Logic
   useEffect(() => {
-    if ((step !== 'scan_new_bottle' && step !== 'scan_own_bottle') || !isScanning) {
+    if (step !== 'scan_new_bottle' || !isScanning) {
         if (videoRef.current && videoRef.current.srcObject) {
             (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         }
@@ -112,8 +112,6 @@ export default function RefillPage() {
             setIsScanning(false);
             if (step === 'scan_new_bottle') {
               setStep('refill_new_bottle');
-            } else if (step === 'scan_own_bottle') {
-              setStep('own_bottle_success');
             }
         }, 3000);
 
@@ -206,7 +204,7 @@ export default function RefillPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('scan_own_bottle')}>
+              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('show_user_qr')}>
                 <GlassWater className="h-6 w-6" />
                 <span>Use My Own Bottle</span>
               </Button>
@@ -218,67 +216,48 @@ export default function RefillPage() {
           </>
         );
 
-      case 'scan_own_bottle':
-          return (
-            <>
-                <CardHeader>
-                    <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={resetFlow}>
-                        <ChevronLeft className="h-4 w-4" /> Back
-                    </Button>
-                     <div className="text-center pt-8">
-                        <CardTitle className="font-headline text-2xl">Scan Your Bottle</CardTitle>
-                        <CardDescription>
-                            {isScanning ? "Point your camera at your bottle's QR code." : "Please scan the QR code on your Zerefilogy bottle."}
-                        </CardDescription>
-                    </div>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-4">
-                    {isScanning ? (
-                        <div className='w-full aspect-video bg-muted rounded-md flex items-center justify-center relative'>
-                            <video ref={videoRef} className="w-full aspect-video rounded-md" autoPlay muted playsInline/>
-                            { hasCameraPermission === false && (
-                                <Alert variant="destructive">
-                                    <AlertTitle>Camera Access Required</AlertTitle>
-                                    <AlertDescription>
-                                        Please allow camera access to use this feature.
-                                    </AlertDescription>
-                                </Alert>
-                            )}
-                             <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="w-48 h-48 border-4 border-primary/50 rounded-lg animate-pulse" />
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="w-full aspect-square bg-muted rounded-md flex items-center justify-center">
-                            <QrCode className="h-24 w-24 text-muted-foreground" />
-                        </div>
-                    )}
-                </CardContent>
-                 <CardFooter>
-                    <Button className="w-full" onClick={() => setIsScanning(true)} disabled={isScanning}>
-                        <Camera className="mr-2 h-4 w-4" />
-                        {isScanning ? 'Scanning...' : 'Scan Bottle QR'}
-                    </Button>
-                </CardFooter>
-            </>
-          );
-      
-      case 'own_bottle_success':
+      case 'show_user_qr':
+        const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${user?.id || 'zerefilogy-user'}`;
         return (
           <>
             <CardHeader>
-                <div className="mx-auto bg-green-100 text-green-700 p-3 rounded-full mb-4">
-                    <CheckCircle className="h-8 w-8" />
-                </div>
-                <div className="text-center">
-                    <CardTitle className="font-headline text-2xl">Bottle Identified!</CardTitle>
-                    <CardDescription>
-                        Please proceed to the Zerefilogy machine to select your product, pay, and start your refill.
-                    </CardDescription>
-                </div>
+              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={resetFlow}>
+                <ChevronLeft className="h-4 w-4" /> Back
+              </Button>
+              <div className="text-center pt-8">
+                <CardTitle className="font-headline text-2xl">Your Refill QR Code</CardTitle>
+                <CardDescription>
+                  Please present this QR code to the scanner on the Zerefilogy machine to start your refill.
+                </CardDescription>
+              </div>
             </CardHeader>
-            <CardFooter>
-                <Button className="w-full" onClick={resetFlow}>Done</Button>
+            <CardContent className="flex flex-col items-center justify-center gap-4">
+              {user ? (
+                <Image
+                  src={qrCodeUrl}
+                  alt="Your single-use QR Code"
+                  width={250}
+                  height={250}
+                  className="rounded-lg bg-white p-2"
+                />
+              ) : (
+                <div className="w-[250px] h-[250px] bg-muted rounded-lg flex items-center justify-center">
+                  <p className="text-muted-foreground">Generating QR Code...</p>
+                </div>
+              )}
+            </CardContent>
+            <CardFooter className="flex-col gap-2">
+              <a 
+                href={qrCodeUrl} 
+                download={`zerefilogy-qr-${user?.id}.png`}
+                className="w-full"
+              >
+                <Button className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download QR Code
+                </Button>
+              </a>
+              <Button variant="outline" className="w-full" onClick={resetFlow}>Done</Button>
             </CardFooter>
           </>
         );
@@ -520,5 +499,3 @@ export default function RefillPage() {
     </div>
   );
 }
-
-    
