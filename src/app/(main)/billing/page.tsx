@@ -1,11 +1,14 @@
 
 'use client';
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import type { User } from '@/lib/types';
 
 const membershipTiers = [
   {
@@ -16,7 +19,6 @@ const membershipTiers = [
       "Earn 1.2x loyalty points",
       "Monthly eco-newsletter",
     ],
-    isCurrent: false,
   },
   {
     name: "Standard",
@@ -27,7 +29,6 @@ const membershipTiers = [
       "Monthly eco-newsletter",
       "Early access to new products",
     ],
-    isCurrent: false,
   },
   {
     name: "Premium",
@@ -39,13 +40,27 @@ const membershipTiers = [
       "Early access to new products",
       "One free 250mL refill per month",
     ],
-    isCurrent: false,
     isPopular: true,
   },
 ];
 
 export default function BillingPage() {
-  const { user } = useAuth();
+  const { user, updateMembership } = useAuth();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [selectedTier, setSelectedTier] = useState<typeof membershipTiers[0] | null>(null);
+  
+  const handleUpgradeClick = (tier: typeof membershipTiers[0]) => {
+    if (user?.membership === tier.name) return;
+    setSelectedTier(tier);
+    setIsConfirmOpen(true);
+  };
+
+  const handleConfirmUpgrade = () => {
+    if (!selectedTier) return;
+    updateMembership(selectedTier.name as 'Basic' | 'Standard' | 'Premium');
+    setIsConfirmOpen(false);
+    setSelectedTier(null);
+  };
   
   const tiers = membershipTiers.map(tier => ({
     ...tier,
@@ -86,13 +101,28 @@ export default function BillingPage() {
               </ul>
             </CardContent>
             <CardFooter>
-              <Button className="w-full" disabled={tier.isCurrent}>
+              <Button className="w-full" disabled={tier.isCurrent} onClick={() => handleUpgradeClick(tier)}>
                 {tier.isCurrent ? "Current Plan" : "Upgrade"}
               </Button>
             </CardFooter>
           </Card>
         ))}
       </div>
+      
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>Confirm Membership Upgrade</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      Are you sure you want to upgrade to the {selectedTier?.name} plan for ₱{selectedTier?.price.toFixed(2)}/month? This amount will be deducted from your wallet balance.
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleConfirmUpgrade}>Confirm & Pay</AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

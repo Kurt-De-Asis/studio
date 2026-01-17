@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -14,6 +15,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Product, Brand } from '@/lib/types';
+import { membershipTiers } from '@/context/auth-context';
 
 type Step = 'initial' | 'select_volume' | 'buy_bottle' | 'product_selection' | 'payment' | 'refilling' | 'success';
 
@@ -25,7 +27,7 @@ const BOTTLE_PRICES: Record<number, number> = {
 const REFILL_VOLUMES = [100, 250, 500, 1000];
 
 export default function RefillPage() {
-  const { wallet, addTransaction } = useAuth();
+  const { wallet, addTransaction, user } = useAuth();
   const { toast } = useToast();
 
   const [step, setStep] = useState<Step>('initial');
@@ -43,12 +45,19 @@ export default function RefillPage() {
   const selectedProduct = useMemo(() => mockProducts.find(p => p.id === selectedProductId), [selectedProductId]);
   const selectedBrand = useMemo(() => selectedProduct?.brands.find(b => b.id === selectedBrandId), [selectedProduct, selectedBrandId]);
   
+  const currentTier = user ? membershipTiers[user.membership] : membershipTiers['Free'];
+  const discount = currentTier.discount;
+  
   const refillPrice = useMemo(() => {
     if (!selectedBrand) return 0;
     return refillVolume * selectedBrand.pricePerMl;
   }, [refillVolume, selectedBrand]);
 
-  const totalPrice = useMemo(() => bottlePrice + refillPrice, [bottlePrice, refillPrice]);
+  const discountedRefillPrice = useMemo(() => {
+    return refillPrice * (1 - discount);
+  }, [refillPrice, discount]);
+
+  const totalPrice = useMemo(() => bottlePrice + discountedRefillPrice, [bottlePrice, discountedRefillPrice]);
 
   const handleStartRefill = () => {
     if (totalPrice <= 0) return;
@@ -61,13 +70,15 @@ export default function RefillPage() {
 
   const handleConfirmPayment = () => {
     if (!selectedProduct || !selectedBrand) return;
+
+    const transactionPrice = refillPrice + bottlePrice;
     
     addTransaction({
         product: selectedProduct.name,
         brand: selectedBrand.name,
         volume: refillVolume,
-        price: totalPrice,
-        plasticSaved: bottleSize > 0 ? bottleSize / 10 : refillVolume / 10, // Assume 10g plastic per 100mL
+        price: transactionPrice,
+        plasticSaved: bottleSize > 0 ? bottleSize / 10 : refillVolume / 10,
         icon: Droplet
     });
 
@@ -239,10 +250,18 @@ export default function RefillPage() {
                         <span className="text-xl font-bold text-muted-foreground">{refillVolume}mL</span>
                     </div>
                     {selectedBrand && (
-                        <div className="flex justify-between items-baseline text-sm">
-                            <Label>Refill Price:</Label>
-                            <span className="text-muted-foreground">₱{refillPrice.toFixed(2)}</span>
-                        </div>
+                        <>
+                            <div className="flex justify-between items-baseline text-sm">
+                                <Label>Refill Price:</Label>
+                                <span className="text-muted-foreground">₱{refillPrice.toFixed(2)}</span>
+                            </div>
+                            {discount > 0 && (
+                                <div className="flex justify-between items-baseline text-sm text-primary">
+                                    <Label>Membership Discount ({discount * 100}%):</Label>
+                                    <span>-₱{(refillPrice - discountedRefillPrice).toFixed(2)}</span>
+                                </div>
+                            )}
+                        </>
                     )}
                     {bottleSize > 0 && (
                          <div className="flex justify-between items-baseline text-sm">
@@ -283,6 +302,8 @@ export default function RefillPage() {
                       <div className="flex justify-between"><span>Brand:</span><span className="font-medium">{selectedBrand?.name}</span></div>
                       <div className="flex justify-between"><span>Volume:</span><span className="font-medium">{refillVolume}mL</span></div>
                       {bottleSize > 0 && <div className="flex justify-between"><span>New Bottle:</span><span className="font-medium">{bottleSize}mL</span></div>}
+                      <div className="flex justify-between"><span>Refill Price:</span><span className="font-medium">₱{refillPrice.toFixed(2)}</span></div>
+                      {discount > 0 && <div className="flex justify-between text-primary"><span>Discount:</span><span className="font-medium">-₱{(refillPrice - discountedRefillPrice).toFixed(2)}</span></div>}
                   </Card>
                    <div className="w-full flex justify-between items-center text-xl font-bold p-4 bg-muted rounded-md">
                         <span>Total:</span>

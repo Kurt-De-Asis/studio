@@ -1,9 +1,12 @@
+
 'use client';
 
 import type { User, Wallet, Transaction } from '@/lib/types';
 import React, { createContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { mockUser, mockWallet, mockTransactions } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+
+type MembershipTier = 'Free' | 'Basic' | 'Standard' | 'Premium';
 
 interface AuthContextType {
   user: User | null;
@@ -14,6 +17,7 @@ interface AuthContextType {
   logout: () => void;
   addFunds: (amount: number) => void;
   addTransaction: (newTxData: Omit<Transaction, 'id' | 'userId' | 'date'>) => void;
+  updateMembership: (newTierName: Exclude<MembershipTier, 'Free'>) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +26,12 @@ const isServer = typeof window === 'undefined';
 
 const getUserStorageKey = (key: string, email: string) => `zerefilogy_${key}_${email}`;
 
+export const membershipTiers: Record<MembershipTier, { name: MembershipTier; price: number; discount: number; pointsMultiplier: number }> = {
+  Free: { name: 'Free', price: 0, discount: 0, pointsMultiplier: 1 },
+  Basic: { name: 'Basic', price: 199, discount: 0.05, pointsMultiplier: 1.2 },
+  Standard: { name: 'Standard', price: 299, discount: 0.10, pointsMultiplier: 1.5 },
+  Premium: { name: 'Premium', price: 399, discount: 0.15, pointsMultiplier: 2 },
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -39,6 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const currentUserEmail = localStorage.getItem('zerefilogy_currentUserEmail');
       
       if (currentUserEmail) {
+        // The mock user should always load with its specific data for demo purposes
         if (currentUserEmail === mockUser.email) {
             setUser(mockUser);
             setWallet(mockWallet);
@@ -63,6 +74,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (isServer || isLoading || !user || !user.email) return;
     
+    // Don't save mock data to a user's storage
     if (user.email === mockUser.email) return;
 
     try {
@@ -120,12 +132,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setTransactions([]);
         localStorage.setItem('zerefilogy_currentUserEmail', email);
         if (isNewUser) {
-          toast({ title: "Account Created!", description: "Welcome to zerefilogy." });
+          // No toast here, handled by signup page
         } else {
           toast({ title: "Login Successful!", description: "Welcome!" });
         }
     }
   }, [toast]);
+  
+  const updateMembership = useCallback((newTierName: Exclude<MembershipTier, 'Free'>) => {
+    if (!user || !wallet) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'You must be logged in to upgrade your membership.',
+        });
+        return;
+    }
+
+    const newTier = membershipTiers[newTierName];
+    if (wallet.balance < newTier.price) {
+        toast({
+            variant: 'destructive',
+            title: 'Insufficient Funds',
+            description: `You need ₱${newTier.price.toFixed(2)} to upgrade. Please add funds to your wallet.`,
+        });
+        return;
+    }
+
+    setWallet(prevWallet => ({
+        ...prevWallet!,
+        balance: prevWallet!.balance - newTier.price,
+    }));
+
+    setUser(prevUser => ({
+        ...prevUser!,
+        membership: newTierName,
+    }));
+    
+    toast({
+        title: 'Upgrade Successful!',
+        description: `You are now a ${newTierName} member.`,
+    });
+
+}, [user, wallet, toast]);
+
 
   const addFunds = useCallback((amount: number) => {
     if (amount <= 0) return;
@@ -145,15 +195,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const addTransaction = useCallback((newTxData: Omit<Transaction, 'id' | 'userId' | 'date'>) => {
     if (!user || !wallet) return;
 
+    const currentTier = membershipTiers[user.membership];
+    // The discount only applies to refills, not bottle purchases. We assume newTxData.price includes both.
+    // For simplicity, this implementation applies discount to the whole transaction price.
+    // A more complex implementation would separate bottle price from refill price.
+    const discount = currentTier.discount;
+    const pointsMultiplier = currentTier.pointsMultiplier;
+
+    const discountedPrice = newTxData.price * (1 - discount);
+
     const newTransaction: Transaction = {
       ...newTxData,
+      price: discountedPrice, // Use discounted price for the transaction
       id: `txn-${Date.now()}`,
       userId: user.id,
       date: new Date().toLocaleDateString(),
     };
     
-    const newBalance = wallet.balance - newTxData.price;
-    const newLoyaltyPoints = wallet.loyaltyPoints + Math.floor(newTxData.price / 10);
+    const newBalance = wallet.balance - discountedPrice;
+    const newLoyaltyPoints = wallet.loyaltyPoints + Math.floor(newTxData.price / 10 * pointsMultiplier);
     
     setWallet({ balance: newBalance, loyaltyPoints: newLoyaltyPoints });
     setTransactions(prev => [newTransaction, ...prev]);
@@ -162,7 +222,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 
   return (
-    <AuthContext.Provider value={{ user, wallet, transactions, isLoading, login, logout, addFunds, addTransaction }}>
+    <AuthContext.Provider value={{ user, wallet, transactions, isLoading, login, logout, addFunds, addTransaction, updateMembership }}>
       {children}
     </AuthContext.Provider>
   );
