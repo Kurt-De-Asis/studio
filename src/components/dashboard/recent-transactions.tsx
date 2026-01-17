@@ -4,7 +4,23 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card"
 import { Button } from "../ui/button"
 import Link from "next/link"
-import { ArrowUpRight, Droplets } from "lucide-react"
+import { ArrowUpRight, Droplets, GlassWater, Citrus, WashingMachine, SprayCan } from "lucide-react"
+import type { LucideIcon } from "lucide-react";
+
+// Create a mapping from string names to the actual icon components
+const iconMap: { [key: string]: LucideIcon } = {
+  Droplets,
+  GlassWater,
+  Citrus,
+  WashingMachine,
+  SprayCan,
+};
+
+// A small helper component to render the icon dynamically
+const TransactionIcon = ({ name }: { name?: string }) => {
+  const Icon = name && iconMap[name] ? iconMap[name] : Droplets;
+  return <Icon className="h-6 w-6 text-primary" />;
+};
 
 export function RecentTransactions() {
   const { transactions } = useAuth();
@@ -29,10 +45,7 @@ export function RecentTransactions() {
             {transactions.slice(0, 4).map((transaction) => (
               <div key={transaction.id} className="flex items-center gap-4">
                 <div className="bg-secondary p-2 rounded-lg">
-                  {transaction.icon 
-                    ? <transaction.icon className="h-6 w-6 text-primary" />
-                    : <Droplets className="h-6 w-6 text-primary" />
-                  }
+                  <TransactionIcon name={transaction.icon} />
                 </div>
                 <div className="flex-1">
                   <p className="font-medium">{transaction.product} ({transaction.brand})</p>

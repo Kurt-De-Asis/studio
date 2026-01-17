@@ -34,7 +34,7 @@ export type Transaction = {
   volume: number;
   price: number;
   plasticSaved: number;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: string;
 };
 
 export type SustainabilityData = {

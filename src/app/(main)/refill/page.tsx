@@ -78,7 +78,7 @@ export default function RefillPage() {
         volume: refillVolume,
         price: transactionPrice,
         plasticSaved: bottleSize > 0 ? bottleSize / 10 : refillVolume / 10,
-        icon: Droplet
+        icon: 'Droplet'
     });
 
     setProgress(0);

@@ -1,6 +1,5 @@
 import type { User, Wallet, Transaction, Product, SustainabilityData } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { Droplets, GlassWater, Citrus, WashingMachine, SprayCan } from 'lucide-react';
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar')?.imageUrl || '';
 
@@ -90,11 +89,11 @@ export const mockProducts: Product[] = [
 ];
 
 export const mockTransactions: Transaction[] = [
-  { id: 'txn-001', userId: 'user-001', date: new Date().toLocaleDateString(), product: 'Shampoo', brand: 'Pantene', volume: 500, price: 300, plasticSaved: 50, icon: Droplets },
-  { id: 'txn-002', userId: 'user-001', date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Body Wash', brand: 'Safeguard', volume: 300, price: 135, plasticSaved: 30, icon: GlassWater },
-  { id: 'txn-003', userId: 'user-001', date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Dishwashing Liquid', brand: 'Joy', volume: 1000, price: 300, plasticSaved: 100, icon: Citrus },
-  { id: 'txn-004', userId: 'user-001', date: new Date(Date.now() - 17 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Conditioner', brand: 'Cream Silk', volume: 400, price: 240, plasticSaved: 40, icon: WashingMachine },
-  { id: 'txn-005', userId: 'user-001', date: new Date(Date.now() - 24 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Lotion', brand: 'Vaseline', volume: 200, price: 140, plasticSaved: 20, icon: SprayCan },
+  { id: 'txn-001', userId: 'user-001', date: new Date().toLocaleDateString(), product: 'Shampoo', brand: 'Pantene', volume: 500, price: 300, plasticSaved: 50, icon: 'Droplets' },
+  { id: 'txn-002', userId: 'user-001', date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Body Wash', brand: 'Safeguard', volume: 300, price: 135, plasticSaved: 30, icon: 'GlassWater' },
+  { id: 'txn-003', userId: 'user-001', date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Dishwashing Liquid', brand: 'Joy', volume: 1000, price: 300, plasticSaved: 100, icon: 'Citrus' },
+  { id: 'txn-004', userId: 'user-001', date: new Date(Date.now() - 17 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Conditioner', brand: 'Cream Silk', volume: 400, price: 240, plasticSaved: 40, icon: 'WashingMachine' },
+  { id: 'txn-005', userId: 'user-001', date: new Date(Date.now() - 24 * 24 * 60 * 60 * 1000).toLocaleDateString(), product: 'Lotion', brand: 'Vaseline', volume: 200, price: 140, plasticSaved: 20, icon: 'SprayCan' },
 ];
 
 export const mockSustainabilityData: SustainabilityData = {
