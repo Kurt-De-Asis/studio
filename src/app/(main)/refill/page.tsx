@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { mockProducts } from '@/lib/data';
@@ -16,13 +15,14 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Product, Brand } from '@/lib/types';
 
-type Step = 'initial' | 'own_bottle' | 'buy_bottle' | 'payment' | 'refilling' | 'success';
+type Step = 'initial' | 'select_volume' | 'buy_bottle' | 'product_selection' | 'payment' | 'refilling' | 'success';
 
 const BOTTLE_PRICES: Record<number, number> = {
   100: 15,
   250: 25,
   500: 35,
 };
+const REFILL_VOLUMES = [100, 250, 500, 1000];
 
 export default function RefillPage() {
   const { wallet, addTransaction } = useAuth();
@@ -32,7 +32,7 @@ export default function RefillPage() {
   
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [selectedBrandId, setSelectedBrandId] = useState<string>('');
-  const [refillVolume, setRefillVolume] = useState<number>(100);
+  const [refillVolume, setRefillVolume] = useState<number>(0);
   
   const [bottleSize, setBottleSize] = useState<number>(0);
   const [bottlePrice, setBottlePrice] = useState<number>(0);
@@ -79,14 +79,21 @@ export default function RefillPage() {
     setBottleSize(size);
     setBottlePrice(BOTTLE_PRICES[size]);
     setRefillVolume(size);
-    setStep('own_bottle');
+    setStep('product_selection');
   };
+
+  const handleSelectVolume = (volume: number) => {
+    setBottleSize(0);
+    setBottlePrice(0);
+    setRefillVolume(volume);
+    setStep('product_selection');
+  }
   
   const resetFlow = () => {
     setStep('initial');
     setSelectedProductId('');
     setSelectedBrandId('');
-    setRefillVolume(100);
+    setRefillVolume(0);
     setBottleSize(0);
     setBottlePrice(0);
     setProgress(0);
@@ -125,7 +132,7 @@ export default function RefillPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('own_bottle')}>
+              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('select_volume')}>
                 <GlassWater className="h-6 w-6" />
                 <span>Use My Own Bottle</span>
               </Button>
@@ -135,6 +142,29 @@ export default function RefillPage() {
               </Button>
             </CardContent>
           </>
+        );
+
+      case 'select_volume':
+        return (
+           <>
+            <CardHeader>
+                <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('initial')}>
+                    <ChevronLeft className="h-4 w-4" />
+                    Back
+                </Button>
+                <div className="text-center pt-8">
+                    <CardTitle className="font-headline text-2xl">Choose Refill Volume</CardTitle>
+                    <CardDescription>How much would you like to refill in your own bottle?</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-4">
+                {REFILL_VOLUMES.map((volume) => (
+                    <Button key={volume} variant="outline" className="h-24 flex-col text-lg" onClick={() => handleSelectVolume(volume)}>
+                        {volume}mL
+                    </Button>
+                ))}
+            </CardContent>
+           </>
         );
       
       case 'buy_bottle':
@@ -147,7 +177,7 @@ export default function RefillPage() {
                 </Button>
                 <div className="text-center pt-8">
                     <CardTitle className="font-headline text-2xl">Choose a Bottle Size</CardTitle>
-                    <CardDescription>Our bottles are made from 100% recycled plastic.</CardDescription>
+                    <CardDescription>Our bottles are made from 100% recycled plastic. Prices listed below.</CardDescription>
                 </div>
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-4">
@@ -161,21 +191,21 @@ export default function RefillPage() {
            </>
         );
         
-      case 'own_bottle':
+      case 'product_selection':
         return (
           <>
             <CardHeader>
               <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => {
-                  bottleSize > 0 ? setStep('buy_bottle') : setStep('initial');
-                  setBottlePrice(0);
-                  setBottleSize(0);
+                  bottleSize > 0 ? setStep('buy_bottle') : setStep('select_volume');
+                  setSelectedProductId('');
+                  setSelectedBrandId('');
               }}>
                  <ChevronLeft className="h-4 w-4" />
                  Back
               </Button>
               <div className="text-center pt-8">
-                 <CardTitle className="font-headline text-2xl">{bottleSize > 0 ? `Refill your ${bottleSize}mL bottle` : "Refill Your Bottle"}</CardTitle>
-                <CardDescription>Select a product, brand, and volume.</CardDescription>
+                 <CardTitle className="font-headline text-2xl">{bottleSize > 0 ? `Refill your new ${bottleSize}mL bottle` : `Refilling ${refillVolume}mL`}</CardTitle>
+                <CardDescription>Select a product and brand to continue.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -203,22 +233,25 @@ export default function RefillPage() {
                         </Select>
                     </div>
                 </div>
-                <div className="space-y-3">
-                     <div className="flex justify-between items-end">
-                        <Label>Volume</Label>
+                <div className="space-y-3 pt-4">
+                     <div className="flex justify-between items-baseline">
+                        <Label>Volume:</Label>
                         <span className="text-xl font-bold text-muted-foreground">{refillVolume}mL</span>
                     </div>
-                    <Slider 
-                        value={[refillVolume]}
-                        onValueChange={(value) => setRefillVolume(value[0])}
-                        min={50}
-                        max={bottleSize > 0 ? bottleSize : 1000}
-                        step={10}
-                        disabled={bottleSize > 0}
-                    />
-                    {bottleSize > 0 && <p className="text-xs text-muted-foreground text-center">Volume is fixed to your chosen bottle size.</p>}
+                    {selectedBrand && (
+                        <div className="flex justify-between items-baseline text-sm">
+                            <Label>Refill Price:</Label>
+                            <span className="text-muted-foreground">₱{refillPrice.toFixed(2)}</span>
+                        </div>
+                    )}
+                    {bottleSize > 0 && (
+                         <div className="flex justify-between items-baseline text-sm">
+                            <Label>Bottle Price:</Label>
+                            <span className="text-muted-foreground">₱{bottlePrice.toFixed(2)}</span>
+                        </div>
+                    )}
                 </div>
-                <CardFooter className="flex-col gap-4 p-0">
+                <CardFooter className="flex-col gap-4 p-0 pt-4">
                     <div className="w-full flex justify-between items-center text-lg font-bold p-3 bg-muted rounded-md">
                         <span>Total Price:</span>
                         <span className="text-primary">₱{totalPrice.toFixed(2)}</span>
@@ -235,7 +268,7 @@ export default function RefillPage() {
         return (
             <>
               <CardHeader>
-                <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('own_bottle')}>
+                <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => setStep('product_selection')}>
                    <ChevronLeft className="h-4 w-4" />
                    Back
                 </Button>
@@ -335,5 +368,3 @@ export default function RefillPage() {
     </div>
   );
 }
-
-    
