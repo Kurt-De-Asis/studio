@@ -16,10 +16,11 @@ import { Label } from '@/components/ui/label';
 
 // Let's define the steps
 type Step = 
-  | 'initial' 
-  | 'show_qr_own_bottle' 
+  | 'initial'
+  | 'scan_own_bottle'
+  | 'own_bottle_success'
   | 'select_bottle_size'
-  | 'scan_bottle'
+  | 'scan_new_bottle'
   | 'refill_new_bottle'
   | 'payment_new_bottle'
   | 'processing_refill'
@@ -78,7 +79,7 @@ export default function RefillPage() {
   
   // Camera Permission Logic
   useEffect(() => {
-    if (step !== 'scan_bottle' || !isScanning) {
+    if ((step !== 'scan_new_bottle' && step !== 'scan_own_bottle') || !isScanning) {
         if (videoRef.current && videoRef.current.srcObject) {
             (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         }
@@ -109,7 +110,11 @@ export default function RefillPage() {
         setTimeout(() => {
             toast({ title: 'QR Code Scanned!', description: 'Bottle identified successfully.' });
             setIsScanning(false);
-            setStep('refill_new_bottle');
+            if (step === 'scan_new_bottle') {
+              setStep('refill_new_bottle');
+            } else if (step === 'scan_own_bottle') {
+              setStep('own_bottle_success');
+            }
         }, 3000);
 
       } catch (error) {
@@ -137,7 +142,7 @@ export default function RefillPage() {
 
   const handleBuyBottleSelect = (bottle: { size: number; price: number }) => {
     setSelectedNewBottle(bottle);
-    setStep('scan_bottle');
+    setStep('scan_new_bottle');
   };
 
   const handleProceedToPayment = () => {
@@ -201,7 +206,7 @@ export default function RefillPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('show_qr_own_bottle')}>
+              <Button size="lg" className="h-20 flex flex-col gap-1" onClick={() => setStep('scan_own_bottle')}>
                 <GlassWater className="h-6 w-6" />
                 <span>Use My Own Bottle</span>
               </Button>
@@ -213,40 +218,67 @@ export default function RefillPage() {
           </>
         );
 
-      case 'show_qr_own_bottle':
+      case 'scan_own_bottle':
+          return (
+            <>
+                <CardHeader>
+                    <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={resetFlow}>
+                        <ChevronLeft className="h-4 w-4" /> Back
+                    </Button>
+                     <div className="text-center pt-8">
+                        <CardTitle className="font-headline text-2xl">Scan Your Bottle</CardTitle>
+                        <CardDescription>
+                            {isScanning ? "Point your camera at your bottle's QR code." : "Please scan the QR code on your Zerefilogy bottle."}
+                        </CardDescription>
+                    </div>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center gap-4">
+                    {isScanning ? (
+                        <div className='w-full aspect-video bg-muted rounded-md flex items-center justify-center relative'>
+                            <video ref={videoRef} className="w-full aspect-video rounded-md" autoPlay muted playsInline/>
+                            { hasCameraPermission === false && (
+                                <Alert variant="destructive">
+                                    <AlertTitle>Camera Access Required</AlertTitle>
+                                    <AlertDescription>
+                                        Please allow camera access to use this feature.
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                             <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="w-48 h-48 border-4 border-primary/50 rounded-lg animate-pulse" />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="w-full aspect-square bg-muted rounded-md flex items-center justify-center">
+                            <QrCode className="h-24 w-24 text-muted-foreground" />
+                        </div>
+                    )}
+                </CardContent>
+                 <CardFooter>
+                    <Button className="w-full" onClick={() => setIsScanning(true)} disabled={isScanning}>
+                        <Camera className="mr-2 h-4 w-4" />
+                        {isScanning ? 'Scanning...' : 'Scan Bottle QR'}
+                    </Button>
+                </CardFooter>
+            </>
+          );
+      
+      case 'own_bottle_success':
         return (
           <>
             <CardHeader>
-              <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={resetFlow}>
-                  <ChevronLeft className="h-4 w-4" />
-                  Back
-              </Button>
-              <div className="text-center pt-8">
-                  <CardTitle className="font-headline text-2xl">Scan to Start Refill</CardTitle>
-                  <CardDescription>Present this QR code to the Zerefilogy machine scanner.</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col items-center gap-6">
-              {user && (
-                <div className="p-4 bg-white rounded-lg border">
-                  <Image
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(JSON.stringify({ userId: user.id }))}`}
-                    width={220}
-                    height={220}
-                    alt="QR Code for user identification"
-                  />
+                <div className="mx-auto bg-green-100 text-green-700 p-3 rounded-full mb-4">
+                    <CheckCircle className="h-8 w-8" />
                 </div>
-              )}
-              <div className="text-sm text-muted-foreground text-center max-w-sm space-y-2">
-                  <p>1. Scan this code on the machine to identify your account.</p>
-                  <p>2. Select your product, brand, and volume on the machine's screen.</p>
-                  <p>3. Complete the payment and refill process using the machine.</p>
-              </div>
-            </CardContent>
+                <div className="text-center">
+                    <CardTitle className="font-headline text-2xl">Bottle Identified!</CardTitle>
+                    <CardDescription>
+                        Please proceed to the Zerefilogy machine to select your product, pay, and start your refill.
+                    </CardDescription>
+                </div>
+            </CardHeader>
             <CardFooter>
-              <Button className="w-full" variant="outline" onClick={resetFlow}>
-                  Done
-              </Button>
+                <Button className="w-full" onClick={resetFlow}>Done</Button>
             </CardFooter>
           </>
         );
@@ -274,7 +306,7 @@ export default function RefillPage() {
               </>
           );
           
-      case 'scan_bottle':
+      case 'scan_new_bottle':
           return (
             <>
                 <CardHeader>
@@ -323,7 +355,7 @@ export default function RefillPage() {
           return (
               <>
                   <CardHeader>
-                      <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => { setIsScanning(false); setStep('scan_bottle');}}>
+                      <Button variant="ghost" size="sm" className="absolute top-4 left-4" onClick={() => { setIsScanning(false); setStep('scan_new_bottle');}}>
                           <ChevronLeft className="h-4 w-4" /> Back
                       </Button>
                       <div className="text-center pt-8">
